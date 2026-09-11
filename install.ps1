@@ -1,10 +1,16 @@
-# Install ticket-to-pr workflow into VS Code prompts folder.
-# Usage: .\install.ps1 [-Workspace <path>] [-Force]
+# Install ticket-to-pr workflow into VS Code (Copilot) prompts or Claude Code commands.
+# Usage: .\install.ps1 [-Target vscode|claude] [-Workspace <path>] [-Force]
 #
-#   -Workspace <path>   Install to <path>\.github\prompts\ instead of user prompts
+#   -Target vscode      Install .prompt.md files into the VS Code / Copilot prompts folder (default)
+#   -Target claude      Install as Claude Code slash commands (frontmatter + tool refs transformed)
+#   -Workspace <path>   Install into the workspace instead of the user-level folder:
+#                         vscode -> <path>\.github\prompts
+#                         claude -> <path>\.claude\commands
 #   -Force              Overwrite config file even if it already exists
 
 param(
+    [ValidateSet('vscode', 'claude')]
+    [string]$Target = 'vscode',
     [string]$Workspace,
     [switch]$Force
 )
@@ -20,18 +26,21 @@ if (-not (Test-Path $Source)) {
 }
 
 # Determine target directory
-if ($Workspace) {
-    $Target = Join-Path $Workspace '.github\prompts'
+if ($Target -eq 'claude') {
+    if ($Workspace) { $TargetDir = Join-Path $Workspace '.claude\commands' }
+    else { $TargetDir = Join-Path $env:USERPROFILE '.claude\commands' }
 } else {
-    $Target = Join-Path $env:APPDATA 'Code\User\prompts'
+    if ($Workspace) { $TargetDir = Join-Path $Workspace '.github\prompts' }
+    else { $TargetDir = Join-Path $env:APPDATA 'Code\User\prompts' }
 }
 
-if (-not (Test-Path $Target)) {
-    New-Item -ItemType Directory -Path $Target -Force | Out-Null
+if (-not (Test-Path $TargetDir)) {
+    New-Item -ItemType Directory -Path $TargetDir -Force | Out-Null
 }
+$TargetAbs = (Resolve-Path $TargetDir).Path
 
 # --- Interactive config setup ---
-$configDest = Join-Path $Target 't2p-config.yaml'
+$configDest = Join-Path $TargetDir 't2p-config.yaml'
 $needsSetup = (-not (Test-Path $configDest)) -or $Force
 
 # Default MCP settings
@@ -42,13 +51,13 @@ $mcpServers = @{
 
 if ($needsSetup) {
     Write-Host ""
-    Write-Host "=== t2p Workflow Setup ===" -ForegroundColor Cyan
+    Write-Host "=== t2p Workflow Setup ($Target) ===" -ForegroundColor Cyan
     Write-Host ""
     Write-Host "Which MCP servers do you have configured?" -ForegroundColor Yellow
     Write-Host ""
 
     # Jira
-    Write-Host "  Enable Jira MCP? Used by /t2p-EXPLORE, /t2p-PLAN, /t2p-REVIEW, /t2p-CREATE-PR."
+    Write-Host "  Enable Jira MCP? Used by /t2p-REFINE, /t2p-EXPLORE, /t2p-PLAN, /t2p-REVIEW, /t2p-CREATE-PR."
     Write-Host "  If disabled, the agent will ask you for ticket details instead."
     $jiraChoice = Read-Host "  Enable? (y/N)"
     if ($jiraChoice -match '^[Yy]') {
@@ -91,17 +100,50 @@ if ($needsSetup) {
     }
 }
 
+# Strip Copilot-only frontmatter (agent:, tools:) and rewrite prose tool refs for Claude.
+function Convert-ForClaude {
+    param([string]$Content)
+    $lines = $Content -split '\r?\n'
+    $out = New-Object System.Collections.Generic.List[string]
+    $fm = 0
+    $intools = $false
+    foreach ($line in $lines) {
+        if ($line -eq '---') { $fm++; $out.Add($line); continue }
+        if ($fm -eq 1) {
+            if ($line -match '^agent:') { continue }
+            if ($intools) { if ($line -match '\]') { $intools = $false }; continue }
+            if ($line -match '^tools:') { if ($line -match '\]') { continue }; $intools = $true; continue }
+            $out.Add($line); continue
+        }
+        $out.Add($line)
+    }
+    $result = ($out -join "`n")
+    $result = $result.Replace('vscode_askQuestions', 'AskUserQuestion')
+    $result = $result.Replace('`askQuestions`', '`AskUserQuestion`')
+    $result = $result.Replace('execute/runInTerminal', 'Bash')
+    return $result
+}
+
+# Point companion-file references at their absolute installed location (Claude only).
+function Update-RefsForClaude {
+    param([string]$Content, [string]$Abs)
+    foreach ($f in @('t2p-workflow.instructions.md', 't2p-spec-template.md', 't2p-config.yaml')) {
+        $needle = '`' + $f + '`'
+        $repl = '`' + (Join-Path $Abs $f) + '`'
+        $Content = $Content.Replace($needle, $repl)
+    }
+    return $Content
+}
+
 # --- Copy and transform files ---
 $files = Get-ChildItem -Path $Source -Filter 't2p-*'
 $installed = 0
 $skipped = 0
 
 foreach ($file in $files) {
-    $dest = Join-Path $Target $file.Name
-
     if ($file.Name -eq 't2p-config.yaml') {
+        $dest = Join-Path $TargetDir $file.Name
         if ($needsSetup) {
-            # Generate config from template + user answers
             $content = Get-Content $file.FullName -Raw
             $content = $content -replace '(jira:\s*\n\s*enabled:\s*)false', "`$1$($mcpServers.jira.enabled.ToString().ToLower())"
             $content = $content -replace '(jira:\s*\n\s*enabled:\s*(?:true|false)\s*#[^\n]*\n\s*name:\s*)"[^"]+"', "`$1`"$($mcpServers.jira.name)`""
@@ -113,14 +155,24 @@ foreach ($file in $files) {
             $skipped++
             Write-Host "  Skipped $($file.Name) (already exists - preserving your settings)"
         }
-    } else {
-        # Copy prompt file with MCP name substitution
-        $content = Get-Content $file.FullName -Raw
+        continue
+    }
 
+    $content = Get-Content $file.FullName -Raw
+    $outName = $file.Name
+
+    if ($Target -eq 'claude') {
+        # Claude commands: drop the .prompt infix so the file becomes /t2p-<STAGE>.
+        if ($file.Name -like '*.prompt.md') {
+            $outName = $file.Name -replace '\.prompt\.md$', '.md'
+            $content = Convert-ForClaude $content
+        }
+        $content = Update-RefsForClaude $content $TargetAbs
+    } else {
+        # VS Code / Copilot: substitute MCP server names into the tools frontmatter.
         if ($mcpServers.jira.enabled) {
             $content = $content -replace '__JIRA_MCP__', $mcpServers.jira.name
         } else {
-            # Remove disabled MCP tool entries from frontmatter tools arrays
             $content = $content -replace '"__JIRA_MCP__/\*",?\s*', ''
             $content = $content -replace '"__JIRA_MCP__",?\s*', ''
         }
@@ -132,18 +184,24 @@ foreach ($file in $files) {
             $content = $content -replace '"__ADO_MCP__",?\s*', ''
         }
 
-        # Clean up trailing commas in tools arrays
-        $content = $content -replace ',\s*\]', ']'
-
-        Set-Content -Path $dest -Value $content -NoNewline
-        $installed++
+        # Only clean up trailing commas when tool entries were actually removed
+        if (-not $mcpServers.jira.enabled -or -not $mcpServers.azure_devops.enabled) {
+            $content = $content -replace ',(\s*\])', '$1'
+        }
     }
+
+    Set-Content -Path (Join-Path $TargetDir $outName) -Value $content -NoNewline
+    $installed++
 }
 
 Write-Host ""
-Write-Host "Installed $installed files to $Target" -ForegroundColor Green
+Write-Host "Installed $installed files to $TargetDir" -ForegroundColor Green
 if ($skipped -gt 0) {
     Write-Host "Skipped $skipped config file(s) (use -Force to overwrite)"
 }
 Write-Host ""
-Write-Host "Run /t2p-PLAN PROJ-123 in Copilot Chat to get started."
+if ($Target -eq 'claude') {
+    Write-Host "Run /t2p-PLAN PROJ-123 in Claude Code to get started."
+} else {
+    Write-Host "Run /t2p-PLAN PROJ-123 in Copilot Chat to get started."
+}

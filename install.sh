@@ -1,8 +1,12 @@
 #!/usr/bin/env bash
-# Install ticket-to-pr workflow into VS Code prompts folder.
-# Usage: ./install.sh [--workspace <path>] [--force]
+# Install ticket-to-pr workflow into VS Code (Copilot) prompts or Claude Code commands.
+# Usage: ./install.sh [--target vscode|claude] [--workspace <path>] [--force]
 #
-#   --workspace <path>   Install to <path>/.github/prompts/ instead of user prompts
+#   --target vscode      Install .prompt.md files into the VS Code / Copilot prompts folder (default)
+#   --target claude      Install as Claude Code slash commands (frontmatter + tool refs transformed)
+#   --workspace <path>   Install into the workspace instead of the user-level folder:
+#                          vscode -> <path>/.github/prompts
+#                          claude -> <path>/.claude/commands
 #   --force              Overwrite config file even if it already exists
 
 set -euo pipefail
@@ -18,40 +22,55 @@ fi
 
 # Parse arguments
 FORCE=false
-TARGET=""
+TARGET_KIND="vscode"
+WORKSPACE=""
 while [ $# -gt 0 ]; do
   case "$1" in
+    --target)
+      if [ -z "${2:-}" ]; then echo "Error: --target requires a value (vscode|claude)." >&2; exit 1; fi
+      TARGET_KIND="$2"; shift 2 ;;
     --workspace)
-      if [ -z "${2:-}" ]; then
-        echo "Error: --workspace requires a path argument." >&2
-        exit 1
-      fi
-      TARGET="$2/.github/prompts"
-      shift 2
-      ;;
+      if [ -z "${2:-}" ]; then echo "Error: --workspace requires a path argument." >&2; exit 1; fi
+      WORKSPACE="$2"; shift 2 ;;
     --force)
-      FORCE=true
-      shift
-      ;;
-    *)
-      shift
-      ;;
+      FORCE=true; shift ;;
+    *) shift ;;
   esac
 done
 
-if [ -z "$TARGET" ]; then
-  case "$(uname -s)" in
-    Darwin)  TARGET="$HOME/Library/Application Support/Code/User/prompts" ;;
-    Linux*)  TARGET="${XDG_CONFIG_HOME:-$HOME/.config}/Code/User/prompts" ;;
-    MINGW*|MSYS*|CYGWIN*)
-      TARGET="$APPDATA/Code/User/prompts" ;;
-    *)
-      echo "Error: Unsupported OS. Copy the files manually." >&2
-      exit 1 ;;
-  esac
+if [ "$TARGET_KIND" != "vscode" ] && [ "$TARGET_KIND" != "claude" ]; then
+  echo "Error: --target must be 'vscode' or 'claude'." >&2
+  exit 1
+fi
+
+# Resolve destination directory
+if [ "$TARGET_KIND" = "claude" ]; then
+  if [ -n "$WORKSPACE" ]; then TARGET="$WORKSPACE/.claude/commands"; else TARGET="$HOME/.claude/commands"; fi
+else
+  if [ -n "$WORKSPACE" ]; then
+    TARGET="$WORKSPACE/.github/prompts"
+  else
+    case "$(uname -s)" in
+      Darwin)  TARGET="$HOME/Library/Application Support/Code/User/prompts" ;;
+      Linux*)  TARGET="${XDG_CONFIG_HOME:-$HOME/.config}/Code/User/prompts" ;;
+      MINGW*|MSYS*|CYGWIN*) TARGET="$APPDATA/Code/User/prompts" ;;
+      *) echo "Error: Unsupported OS. Copy the files manually." >&2; exit 1 ;;
+    esac
+  fi
 fi
 
 mkdir -p "$TARGET"
+
+# Absolute path form for cross-file references (Claude's Read tool needs a resolvable path)
+target_ref_path() {
+  local p; p="$(cd "$TARGET" && pwd)"
+  case "$(uname -s)" in
+    MINGW*|MSYS*|CYGWIN*)
+      if command -v cygpath >/dev/null 2>&1; then cygpath -m "$p"; else echo "$p"; fi ;;
+    *) echo "$p" ;;
+  esac
+}
+TARGET_ABS="$(target_ref_path)"
 
 # --- Interactive config setup ---
 CONFIG_DEST="$TARGET/t2p-config.yaml"
@@ -68,13 +87,13 @@ ADO_NAME="ado"
 
 if [ "$NEEDS_SETUP" = true ]; then
   echo ""
-  echo "=== t2p Workflow Setup ==="
+  echo "=== t2p Workflow Setup ($TARGET_KIND) ==="
   echo ""
   echo "Which MCP servers do you have configured?"
   echo ""
 
   # Jira
-  echo "  Enable Jira MCP? Used by /t2p-EXPLORE, /t2p-PLAN, /t2p-REVIEW, /t2p-CREATE-PR."
+  echo "  Enable Jira MCP? Used by /t2p-REFINE, /t2p-EXPLORE, /t2p-PLAN, /t2p-REVIEW, /t2p-CREATE-PR."
   echo "  If disabled, the agent will ask you for ticket details instead."
   printf "  Enable? (y/N): "
   read -r jira_choice
@@ -124,18 +143,44 @@ else
   fi
 fi
 
+# Strip Copilot-only frontmatter (agent:, tools:) and rewrite prose tool refs for Claude.
+transform_for_claude() {
+  awk '
+    BEGIN { fm = 0; intools = 0 }
+    {
+      if ($0 == "---") { fm++; print; next }
+      if (fm == 1) {
+        if ($0 ~ /^agent:/) next
+        if (intools) { if ($0 ~ /\]/) intools = 0; next }
+        if ($0 ~ /^tools:/) { if ($0 ~ /\]/) next; intools = 1; next }
+        print; next
+      }
+      print
+    }' | sed \
+      -e 's/vscode_askQuestions/AskUserQuestion/g' \
+      -e 's/`askQuestions`/`AskUserQuestion`/g' \
+      -e 's#execute/runInTerminal#Bash#g'
+}
+
+# Point companion-file references at their absolute installed location (Claude only).
+rewrite_refs_for_claude() {
+  sed \
+    -e "s#\`t2p-workflow.instructions.md\`#\`$TARGET_ABS/t2p-workflow.instructions.md\`#g" \
+    -e "s#\`t2p-spec-template.md\`#\`$TARGET_ABS/t2p-spec-template.md\`#g" \
+    -e "s#\`t2p-config.yaml\`#\`$TARGET_ABS/t2p-config.yaml\`#g"
+}
+
 # --- Copy and transform files ---
 installed=0
 skipped=0
 
 for file in "$SOURCE"/t2p-*; do
   name="$(basename "$file")"
-  dest="$TARGET/$name"
 
   if [ "$name" = "t2p-config.yaml" ]; then
+    dest="$TARGET/$name"
     if [ "$NEEDS_SETUP" = true ]; then
       content="$(cat "$file")"
-      # Substitute enabled/name values
       content="$(echo "$content" | sed "s/\(jira:\s*\n\s*enabled:\s*\)false/\1$JIRA_ENABLED/")"
       content="$(echo "$content" | sed "s/\(name: \)\"jira\"/\1\"$JIRA_NAME\"/" )"
       content="$(echo "$content" | sed "s/\(azure_devops:\s*\n\s*enabled:\s*\)false/\1$ADO_ENABLED/")"
@@ -146,13 +191,28 @@ for file in "$SOURCE"/t2p-*; do
       skipped=$((skipped + 1))
       echo "  Skipped $name (already exists — preserving your settings)"
     fi
-  else
-    content="$(cat "$file")"
+    continue
+  fi
 
+  content="$(cat "$file")"
+  outname="$name"
+
+  if [ "$TARGET_KIND" = "claude" ]; then
+    # Claude commands: drop the .prompt infix so the file becomes /t2p-<STAGE>.
+    case "$name" in
+      *.prompt.md)
+        outname="${name%.prompt.md}.md"
+        content="$(printf '%s' "$content" | transform_for_claude | rewrite_refs_for_claude)"
+        ;;
+      *)
+        content="$(printf '%s' "$content" | rewrite_refs_for_claude)"
+        ;;
+    esac
+  else
+    # VS Code / Copilot: substitute MCP server names into the tools frontmatter.
     if [ "$JIRA_ENABLED" = true ]; then
       content="$(echo "$content" | sed "s/__JIRA_MCP__/$JIRA_NAME/g")"
     else
-      # Remove disabled MCP tool entries
       content="$(echo "$content" | sed 's/"__JIRA_MCP__\/\*",\?[[:space:]]*//g')"
       content="$(echo "$content" | sed 's/"__JIRA_MCP__",\?[[:space:]]*//g')"
     fi
@@ -164,12 +224,11 @@ for file in "$SOURCE"/t2p-*; do
       content="$(echo "$content" | sed 's/"__ADO_MCP__",\?[[:space:]]*//g')"
     fi
 
-    # Clean trailing commas in arrays
     content="$(echo "$content" | sed 's/,[[:space:]]*\]/]/g')"
-
-    printf '%s' "$content" > "$dest"
-    installed=$((installed + 1))
   fi
+
+  printf '%s' "$content" > "$TARGET/$outname"
+  installed=$((installed + 1))
 done
 
 echo ""
@@ -178,5 +237,8 @@ if [ "$skipped" -gt 0 ]; then
   echo "Skipped $skipped config file(s) (use --force to overwrite)"
 fi
 echo ""
-echo "Run /t2p-PLAN PROJ-123 in Copilot Chat to get started."
+if [ "$TARGET_KIND" = "claude" ]; then
+  echo "Run /t2p-PLAN PROJ-123 in Claude Code to get started."
+else
+  echo "Run /t2p-PLAN PROJ-123 in Copilot Chat to get started."
 fi

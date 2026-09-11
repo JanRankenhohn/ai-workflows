@@ -9,6 +9,12 @@ A structured, multi-stage AI development pipeline that takes you from a Jira tic
 ## Pipeline
 
 ```
+[/t2p-REFINE <ticket-id>] (optional, pre-refinement)
+  → Pre-refinement analysis of a still-fuzzy story, above the code level: quality
+    assessment, open questions, edge cases, architecture & ecosystem impact.
+    Produces a meeting-ready REFINEMENT.md. No live Q&A — the document is the output.
+  ↓ (developer runs a refinement meeting using REFINEMENT.md, updates the ticket)
+
 [/t2p-EXPLORE <ticket-id>] (optional)
   → Interactive domain exploration: grilling session, codebase cross-referencing,
     produces CONTEXT.md glossary and optional ADRs
@@ -46,6 +52,7 @@ A structured, multi-stage AI development pipeline that takes you from a Jira tic
 **Read `t2p-config.yaml` and apply its settings before executing any workflow prompt.** It contains user-customizable settings that affect prompt behavior:
 
 - **MCP servers** — which integrations are available (Jira, Azure DevOps). Each entry has `enabled` (true/false) and `name` (the MCP server name as configured in your VS Code `mcp.json`). Skip tools for servers marked as not enabled.
+- **Refinement persona** — `refinement.persona_agent` names the standalone VS Code agent that `/t2p-REFINE` adopts. The agent is installed separately at user level (not shipped with the workflow) and referenced by name, so it can be swapped freely. Set to `false` to use REFINE's built-in analyst stance.
 - **Tech stack** — maps each stack to its review criteria file and optional persona. `/t2p-REVIEW` loads the matching review criteria based on file types in the diff. `/t2p-SPEC` and `/t2p-IMPLEMENT` load the persona to adopt a stack-specific expert role.
 - **Branch naming** — your branch naming convention, used by `/t2p-CREATE-PR`.
 - **Project conventions** — cross-workspace conventions that apply everywhere.
@@ -56,6 +63,7 @@ A structured, multi-stage AI development pipeline that takes you from a Jira tic
 
 | Prompt           | Purpose                                                 | Input                                            |
 | ---------------- | ------------------------------------------------------- | ------------------------------------------------ |
+| `/t2p-REFINE`    | Optional pre-refinement story analysis, REFINEMENT.md   | Parent ticket ID (or paste ticket details)       |
 | `/t2p-EXPLORE`   | Optional domain exploration, grilling, CONTEXT.md       | Parent ticket ID (or paste ticket details)       |
 | `/t2p-PLAN`      | Fetch ticket, analyze, Q&A, group subtasks, create plan | Parent ticket ID                                 |
 | `/t2p-SPEC`      | Scan codebase, Q&A, create per-subtask spec             | Subtask ID, parent + name, or just name          |
@@ -66,9 +74,10 @@ A structured, multi-stage AI development pipeline that takes you from a Jira tic
 
 ## Artifacts
 
-| Artifact   | Location                                         | Lifecycle                                                                                     |
-| ---------- | ------------------------------------------------ | --------------------------------------------------------------------------------------------- |
-| CONTEXT.md | `<spec_directory>/<ticket-id>/CONTEXT.md`        | Optional. Domain glossary from `/t2p-EXPLORE`. Consumed by PLAN and SPEC.                     |
+| Artifact      | Location                                         | Lifecycle                                                                                     |
+| ------------- | ------------------------------------------------ | --------------------------------------------------------------------------------------------- |
+| REFINEMENT.md | `<spec_directory>/<ticket-id>/REFINEMENT.md`     | Optional. Pre-refinement analysis from `/t2p-REFINE`. Input to a refinement meeting; not consumed by later stages. Not checked into the repo. |
+| CONTEXT.md    | `<spec_directory>/<ticket-id>/CONTEXT.md`        | Optional. Domain glossary from `/t2p-EXPLORE`. Consumed by PLAN and SPEC.                     |
 | ADRs       | `<spec_directory>/<ticket-id>/adr/`              | Optional. Decision records from `/t2p-EXPLORE`. Not checked into the repo.                    |
 | Plan       | `<spec_directory>/<ticket-id>/plan.md`           | Persisted. Coordination document across subtasks. Not checked into the repo.                  |
 | Spec       | `<spec_directory>/<ticket-id>/spec-<subtask>.md` | One per subtask (= one per PR). Persisted until developer deletes. Not checked into the repo. |
@@ -82,10 +91,12 @@ A structured, multi-stage AI development pipeline that takes you from a Jira tic
 | `t2p-config.yaml`      | User-customizable settings: MCP servers, tech stack, conventions |
 | `t2p-spec-template.md` | Template used by `/t2p-SPEC` when generating spec documents      |
 
+> `/t2p-REFINE` adopts a **standalone agent persona** (`refinement.persona_agent`) that is **not** part of this workflow. Install it separately at user level with `install-agents.ps1` / `install-agents.sh` (default: `refinement-analyst.agent.md`).
+
 ## Key conventions
 
 - **Ticket ID parsing:** The first whitespace-delimited token after the prompt name is always a complete identifier (ticket ID, branch name, or subtask name). Use it verbatim — do NOT split, truncate, or reinterpret it at underscores, hyphens, or other internal characters.
-- **JQL quoting:** Always quote issue key values in JQL queries (e.g., `parent = "DEV_VULCAN-5807"`, not `parent = DEV_VULCAN-5807`). Project keys containing underscores or other special characters break unquoted JQL parsing.
+- **JQL quoting:** Always quote issue key values in JQL queries (e.g., `parent = "MY_PROJECT-123"`, not `parent = MY_PROJECT-123`). Project keys containing underscores or other special characters break unquoted JQL parsing.
 - Each pipeline stage runs in its **own chat session** for context isolation.
 - The developer reviews output between every stage — nothing is fully automatic.
 - `/implement` does **not** write tests. `/test` does **not** implement features.

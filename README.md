@@ -24,10 +24,20 @@ Each workflow is a self-contained set of prompt files (`.prompt.md`), a shared i
 git clone https://github.com/<your-org>/ai-workflows.git
 cd ai-workflows
 
-# Install to VS Code (picks the right path for your OS)
+# Install to VS Code / Copilot (picks the right path for your OS)
 ./install.sh        # macOS / Linux
 .\install.ps1       # Windows
+
+# Or install as Claude Code slash commands (~/.claude/commands)
+./install.sh --target claude
+.\install.ps1 -Target claude
+
+# Install standalone agent personas (.agent.md) referenced by workflows, e.g. /t2p-REFINE
+./install-agents.sh     # macOS / Linux
+.\install-agents.ps1    # Windows
 ```
+
+> The Claude target reuses the same prompt files — it strips Copilot-only frontmatter (`agent:`, `tools:`) and rewrites tool references (e.g. `vscode_askQuestions` → `AskUserQuestion`) so each stage becomes a `/t2p-*` slash command.
 
 Configure the workflow of your choice, e.g. in `t2p-config.yaml` - See the workflows ReadMe for full setup docs.
 
@@ -45,6 +55,8 @@ Everyone loves Skills. But each AI artifact serves a different purpose:
 
 **Workflows don't replace other artifacts — they compose them.** A workflow prompt can load an agent persona, reference your project's instructions, and invoke skills as part of its steps. The workflow adds what the other artifacts can't provide on their own:
 
+> **Agents are installed separately.** Reusable personas live in [`agents/`](agents/) and install to your VS Code prompts folder via `install-agents.sh` / `install-agents.ps1`. Workflows reference them **by name** through config (e.g. ticket-to-pr's `refinement.persona_agent`), so you can swap in your own persona without touching the workflow.
+
 - 🔗 **Stage sequencing** — output from one stage becomes input for the next (plan → spec → code → tests → review → PR)
 - 📄 **Persistent artifacts** — specs and plans are saved to disk so context survives across chat sessions
 - ✋ **Review gates** — the developer reviews and approves between every stage
@@ -56,10 +68,10 @@ Use instructions for your project rules, skills for your toolbox, agents for exp
 
 Workflow stages define **skill checkpoints** — moments where the workflow pauses to check if you have a relevant skill available. If you do, the workflow uses your skill instead of its default behavior. No configuration needed — skills are matched by their description, not by name.
 
-| Without workflows | With workflows |
-|---|---|
-| You manually remember to invoke `verify` after coding | `/t2p-IMPLEMENT` invokes your `verify` skill after every step |
-| You run `commit` before pushing | `/t2p-CREATE-PR` picks up your `commit` skill automatically |
+| Without workflows                                           | With workflows                                                   |
+| ----------------------------------------------------------- | ---------------------------------------------------------------- |
+| You manually remember to invoke `verify` after coding       | `/t2p-IMPLEMENT` invokes your `verify` skill after every step    |
+| You run `commit` before pushing                             | `/t2p-CREATE-PR` picks up your `commit` skill automatically      |
 | You have a `pr-title-convention` skill but invoke it ad hoc | `/t2p-CREATE-PR` discovers and applies it when generating the PR |
 
 **Your existing skills become more valuable** when orchestrated by a workflow. You don't change anything — install the workflow, and your skills are used at the right moments.
