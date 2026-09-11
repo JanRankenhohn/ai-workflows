@@ -63,7 +63,7 @@ If Confluence/architecture docs are available and relevant, consult them for eco
 
 ## Step 4 — Analyze across the lenses
 
-Apply the analysis lenses to the story: **consistency, validity, meaningfulness, completeness, unambiguity, edge cases, architecture & impact, ecosystem & dependencies**. Think deeply about edge cases and failure modes — deliberately invent boundary scenarios and ask how each should behave. For unknowns you can't resolve from the ticket, code, or docs, turn each into an explicit open question rather than guessing.
+Apply the analysis lenses (Step 0) to the story. Deliberately invent boundary and failure scenarios and ask how each should behave. Turn every unknown you can't resolve from the ticket, code, or docs into an explicit open question rather than guessing.
 
 ## Step 5 — Write the REFINEMENT.md document
 

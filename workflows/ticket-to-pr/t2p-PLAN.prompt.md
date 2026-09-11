@@ -75,7 +75,7 @@ Present findings from steps 1-4 as a compact summary:
 4. **Issues found** — only genuinely unresolved concerns (not answered by CONTEXT.md)
 5. **Assumptions** — what you'll assume if the user doesn't clarify
 
-Then ask focused questions **using the `vscode_askQuestions` tool** (interactive option selection UI — do NOT just write questions as plain text in chat). Max 3-4 per batch, with concrete options (use the `options` array). Focus questions on:
+Then ask focused questions **using the `vscode_askQuestions` tool** (interactive UI, not plain-text questions). Max 3-4 per batch, with concrete options via the `options` array. Focus questions on:
 
 - **Decomposition choices** — single PR vs. split, what to include/defer
 - **Sequencing trade-offs** — which subtask first, blocking dependencies

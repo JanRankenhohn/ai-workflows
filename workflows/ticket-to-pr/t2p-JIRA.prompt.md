@@ -17,9 +17,7 @@ tools:
 
 > **Workflow prompt.** Read `t2p-workflow.instructions.md` for pipeline context and configuration before proceeding.
 
-Fetches a Jira ticket and its surrounding context **once** and persists it as `<spec_directory>/<ticket-id>/ISSUE.md`. Later stages (`/t2p-REFINE`, `/t2p-EXPLORE`, `/t2p-PLAN`) read this local snapshot instead of re-fetching from Jira on every run.
-
-Run this prompt directly when you want to **create or refresh** the local snapshot proactively. `/t2p-REFINE`, `/t2p-EXPLORE`, and `/t2p-PLAN` also invoke this procedure automatically when `ISSUE.md` is missing.
+Fetches a Jira ticket and its surrounding context **once** and persists it as `<spec_directory>/<ticket-id>/ISSUE.md`, so `/t2p-REFINE`, `/t2p-EXPLORE`, and `/t2p-PLAN` reuse the snapshot instead of re-fetching. Those stages invoke this procedure automatically when `ISSUE.md` is missing; run it directly to **create or refresh** the snapshot.
 
 ## Step 1 — Resolve the ticket ID and target path
 

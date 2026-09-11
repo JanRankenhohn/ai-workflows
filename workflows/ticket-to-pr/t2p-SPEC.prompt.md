@@ -74,8 +74,6 @@ Scan only what is needed to understand architecture for **this subtask**:
 5. **Test patterns**: Look at existing unit tests to understand the testing approach (mocking strategy, naming conventions, assertion library)
 6. **Configuration**: Check for DI registration patterns, configuration classes, and startup code
 
-Be targeted: scan touched areas only, not the whole repository.
-
 **Scan discipline — read wide, read shallow:**
 
 - **Search/grep freely.** Use grep and symbol search to find files, signatures, and patterns. Short grep context is usually enough.
@@ -115,7 +113,7 @@ First, present a brief chat summary:
 2. **Assumptions:** List the technical assumptions the spec will be built on (e.g., "Will extend `IOrderRepository` with a new method", "Will reuse existing `OrderModel`")
 3. **Issues:** Any conflicts between the plan and the actual codebase, design trade-offs with multiple valid approaches, missing components, or scope surprises
 
-Then ask the user interactively **using the `vscode_askQuestions` tool** (interactive option selection UI — do NOT just write questions as plain text in chat):
+Then ask the user **using the `vscode_askQuestions` tool** (interactive UI, not plain-text questions):
 
 - Frame each question around a specific finding from the code scan
 - Provide concrete options grounded in what the codebase actually looks like (use the `options` array)
