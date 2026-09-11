@@ -17,36 +17,37 @@ tools:
 
 > **Workflow prompt.** Read `t2p-workflow.instructions.md` for pipeline context and configuration before proceeding.
 
+**In one line:** slice an understood story into PR-sized, independently mergeable chunks and sequence them. REFINE surfaces open questions; EXPLORE sharpens vocabulary — PLAN does neither, it decomposes.
+
 ## Step 1 — Fetch ticket data
 
-If Jira MCP is configured (`t2p-config.yaml` → `mcp_servers.jira.enabled: true`), fetch all of the following:
+Resolve the ticket through the local snapshot, following the **ticket context resolution** procedure in `t2p-workflow.instructions.md`:
 
-- **Main ticket** (`<ticket-id>`): summary, status, description, issuetype, priority, assignee, labels
-- **Subtasks** (JQL `parent = <ticket-id>`): summary, status, description, issuetype, priority, assignee
-- **Linked issues** (JQL `issuekey in linkedIssues(<ticket-id>)`): summary, status, description, issuetype
+- Read `<spec_directory>/<ticket-id>/ISSUE.md` if it exists — it already consolidates the **main ticket**, **parent/epic goal**, **subtasks**, and **linked issues**. Treat it as the ticket source.
+- If it does not exist, run the `/t2p-JIRA` fetch-and-persist procedure automatically to create it (fetching via Jira, or asking the user to paste details when Jira is disabled/unavailable), then continue.
 
-If Jira is unavailable, ask the user to paste ticket details (title, description, acceptance criteria, subtasks). If there are no subtasks, proceed with the parent ticket as a single work item.
+If there are no subtasks, proceed with the parent ticket as a single work item.
 
 ## Step 2 — Lightweight codebase impact scan
 
-Identify key domain terms from the ticket and subtasks (entity names, service names, endpoint paths, configuration keys). Search the codebase using **file search and grep first**; read targeted sections only when grep matches are insufficient. The goal is to map the blast radius, not to understand implementation details (that happens in `/t2p-SPEC`).
+Identify key domain terms from the ticket and subtasks (entity names, service names, endpoint paths, configuration keys). Search the codebase using **file search and grep first**; read targeted sections only when grep matches are insufficient. This scan is for a **file-level change list and blast radius** — not architectural fit (that's `/t2p-REFINE`), not terminology (that's `/t2p-EXPLORE`), and not implementation detail (that's `/t2p-SPEC`).
 
 Produce a short impact summary (max 15 lines) covering: layers affected, key files likely to change (max 10), and red flags (missing entities, no test coverage, naming mismatches).
 
 If the ticket is non-code work, skip this step and note "No codebase impact."
 
-## Step 3 — Critical analysis
+## Step 3 — Critical analysis (decomposition lens)
 
-Analyze the ticket and subtasks for:
+Analyze the ticket and subtasks **only for issues that affect how the work is split or sequenced** — general story quality (vague ACs, fuzzy terms, speculative edge cases) is `/t2p-REFINE`'s job, not PLAN's. Focus on:
 
-- Missing or vague acceptance criteria / Definition of Done
 - Subtasks with empty descriptions or that don't cover the parent's full scope
-- Contradictions between parent and subtask descriptions
-- Missing subtasks (testing, migration, documentation)
-- Ambiguous terms, implicit assumptions, unaddressed edge cases
-- Dependencies on other teams/services not mentioned
-- Whether the described approach is the simplest viable option
-- Existing codebase patterns that should be followed
+- Contradictions between parent and subtask descriptions that shift scope boundaries
+- Missing subtasks that need their own PR (testing, migration, documentation)
+- Dependencies on other teams/services that impose sequencing or blocking
+- Risk that should be isolated into its own PR (migrations, API contracts)
+- Existing codebase patterns that constrain how the work can be split
+
+**REFINEMENT.md filter:** If `<spec_directory>/<ticket-id>/REFINEMENT.md` exists (from `/t2p-REFINE`), consume its resolved decisions and do NOT re-raise its open questions — those belong to the refinement meeting, not the plan. Surface one here only if it directly blocks decomposition or sequencing.
 
 **CONTEXT.md filter:** Do NOT raise concerns that are already resolved in CONTEXT.md or ADRs. CONTEXT.md decisions override ticket ambiguity — they are the output of the EXPLORE stage. Only flag genuinely unresolved issues.
 

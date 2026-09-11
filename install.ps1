@@ -57,7 +57,7 @@ if ($needsSetup) {
     Write-Host ""
 
     # Jira
-    Write-Host "  Enable Jira MCP? Used by /t2p-REFINE, /t2p-EXPLORE, /t2p-PLAN, /t2p-REVIEW, /t2p-CREATE-PR."
+    Write-Host "  Enable Jira MCP? Used by /t2p-JIRA, /t2p-REFINE, /t2p-EXPLORE, /t2p-PLAN, /t2p-REVIEW, /t2p-CREATE-PR."
     Write-Host "  If disabled, the agent will ask you for ticket details instead."
     $jiraChoice = Read-Host "  Enable? (y/N)"
     if ($jiraChoice -match '^[Yy]') {

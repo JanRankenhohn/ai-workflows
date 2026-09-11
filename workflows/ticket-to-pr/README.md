@@ -3,10 +3,12 @@
 A structured AI development workflow for **VS Code + GitHub Copilot** that takes you from a Jira ticket to a pull request — with planning, specification, implementation, testing, and review stages.
 
 ```
-[/t2p-REFINE] → [/t2p-EXPLORE] → /t2p-PLAN → /t2p-SPEC → /t2p-IMPLEMENT → /t2p-TEST → /t2p-REVIEW → /t2p-CREATE-PR
+[/t2p-JIRA] → [/t2p-REFINE] → [/t2p-EXPLORE] → /t2p-PLAN → /t2p-SPEC → /t2p-IMPLEMENT → /t2p-TEST → /t2p-REVIEW → /t2p-CREATE-PR
 ```
 
 Each stage runs in its own chat session with developer review between stages.
+
+- 🎫 **Fetch once, reuse everywhere** — `/t2p-JIRA` pulls the ticket plus its parent/epic, subtasks, and linked issues into a local `ISSUE.md` snapshot. `/t2p-REFINE`, `/t2p-EXPLORE`, and `/t2p-PLAN` read that snapshot instead of re-hitting Jira on every run — and create it automatically the first time it's needed.
 
 - 🔍 **Pre-refinement first** (optional) — before the story is even ready, the AI analyzes it above the code level (quality, ambiguity, edge cases, architecture, ecosystem impact) and produces a meeting-ready `REFINEMENT.md`. No live Q&A — it hands you a discussion agenda. Uses a swappable agent persona (`refinement.persona_agent`).
 - 🧠 **Domain exploration** (optional) — the AI grills you on the domain, cross-references the codebase, and captures a shared glossary before any planning begins.
@@ -22,10 +24,10 @@ Each stage runs in its own chat session with developer review between stages.
 
 This workflow uses [MCP (Model Context Protocol)](https://modelcontextprotocol.io/) servers to interact with external services. Install and configure the servers you need, then enable them in `t2p-config.yaml`.
 
-| Config key     | Purpose       | Stage(s)                                                  | Example server                                                    |
-| -------------- | ------------- | --------------------------------------------------------- | ----------------------------------------------------------------- |
-| `jira`         | Fetch tickets | `/t2p-REFINE`, `/t2p-EXPLORE`, `/t2p-PLAN`, `/t2p-REVIEW` | [mcp-atlassian](https://github.com/sooperset/mcp-atlassian)       |
-| `azure_devops` | Create PRs    | `/t2p-CREATE-PR`                                          | [azure-devops-mcp](https://github.com/microsoft/azure-devops-mcp) |
+| Config key     | Purpose       | Stage(s)                                                               | Example server                                                    |
+| -------------- | ------------- | ---------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| `jira`         | Fetch tickets | `/t2p-JIRA`, `/t2p-REFINE`, `/t2p-EXPLORE`, `/t2p-PLAN`, `/t2p-REVIEW` | [mcp-atlassian](https://github.com/sooperset/mcp-atlassian)       |
+| `azure_devops` | Create PRs    | `/t2p-CREATE-PR`                                                       | [azure-devops-mcp](https://github.com/microsoft/azure-devops-mcp) |
 
 **Without MCP servers:** The workflow still works — `/t2p-EXPLORE` and `/t2p-PLAN` will ask you to paste the ticket details, and `/t2p-CREATE-PR` will generate the PR description for you to create manually. The middle stages (`/t2p-SPEC`, `/t2p-IMPLEMENT`, `/t2p-TEST`, `/t2p-REVIEW`) don't require any MCP servers.
 
@@ -81,9 +83,10 @@ This workflow uses [MCP (Model Context Protocol)](https://modelcontextprotocol.i
 
 | Stage            | Command          | What it does                                                                   |
 | ---------------- | ---------------- | ------------------------------------------------------------------------------ |
+| 🎫 **Fetch**     | `/t2p-JIRA`      | Optional/auto: fetch ticket + parent/subtasks/links, persist local ISSUE.md    |
 | 🔍 **Refine**    | `/t2p-REFINE`    | Optional: pre-refinement story analysis above the code, produces REFINEMENT.md |
 | 🧠 **Explore**   | `/t2p-EXPLORE`   | Optional: domain grilling, codebase cross-referencing, CONTEXT.md              |
-| 🎯 **Plan**      | `/t2p-PLAN`      | Fetch ticket, critical analysis, Q&A, group subtasks into PR-sized chunks      |
+| 🎯 **Plan**      | `/t2p-PLAN`      | Critical analysis of the ticket, Q&A, group subtasks into PR-sized chunks      |
 | 📋 **Specify**   | `/t2p-SPEC`      | Scan codebase, Q&A, create per-subtask technical spec                          |
 | 🔨 **Implement** | `/t2p-IMPLEMENT` | Implement from spec step-by-step, pause after each step for review             |
 | 🧪 **Test**      | `/t2p-TEST`      | Generate unit tests from the spec's test plan                                  |
@@ -106,7 +109,7 @@ You never need to fork or edit the generic files — configure the domain layer 
 ## 📂 Files
 
 ```
-t2p-*.prompt.md                  8 workflow stages (REFINE, EXPLORE, PLAN, SPEC, IMPLEMENT, TEST, REVIEW, CREATE-PR)
+t2p-*.prompt.md                  9 workflow stages (JIRA, REFINE, EXPLORE, PLAN, SPEC, IMPLEMENT, TEST, REVIEW, CREATE-PR)
 t2p-config.yaml                  User-customizable settings
 t2p-workflow.instructions.md     Pipeline documentation, loaded by all prompts
 t2p-spec-template.md             Template used by /t2p-SPEC

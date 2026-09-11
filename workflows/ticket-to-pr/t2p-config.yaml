@@ -4,7 +4,7 @@
 
 mcp_servers:
   jira:
-    enabled: true # Required for /t2p-REFINE, /t2p-EXPLORE, /t2p-PLAN, and /t2p-REVIEW
+    enabled: true # Required for /t2p-JIRA (and the auto-fetch in /t2p-REFINE, /t2p-EXPLORE, /t2p-PLAN) and /t2p-REVIEW
     name: "jira" # Must match your MCP server name in mcp.json / VS Code settings
   azure_devops:
     enabled: true # Required for /t2p-CREATE-PR

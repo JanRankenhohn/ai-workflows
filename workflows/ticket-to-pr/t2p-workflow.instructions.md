@@ -1,5 +1,5 @@
 ---
-description: "Ticket-to-PR development workflow. Defines the pipeline stages, artifacts, conventions, and configuration. Read this when executing any workflow prompt (/t2p-EXPLORE, /t2p-PLAN, /t2p-SPEC, /t2p-IMPLEMENT, /t2p-TEST, /t2p-REVIEW, /t2p-CREATE-PR)."
+description: "Ticket-to-PR development workflow. Defines the pipeline stages, artifacts, conventions, and configuration. Read this when executing any workflow prompt (/t2p-JIRA, /t2p-REFINE, /t2p-EXPLORE, /t2p-PLAN, /t2p-SPEC, /t2p-IMPLEMENT, /t2p-TEST, /t2p-REVIEW, /t2p-CREATE-PR)."
 ---
 
 # Ticket-to-PR Workflow
@@ -9,6 +9,13 @@ A structured, multi-stage AI development pipeline that takes you from a Jira tic
 ## Pipeline
 
 ```
+[/t2p-JIRA <ticket-id>] (optional, proactive; auto-run on demand)
+  → Fetches the ticket + parent/epic + subtasks + linked issues once and persists
+    them as a local ISSUE.md snapshot. /t2p-REFINE, /t2p-EXPLORE, and /t2p-PLAN read
+    this snapshot instead of re-fetching from Jira; they run it automatically when
+    ISSUE.md is missing. Run it directly to create or refresh the snapshot.
+  ↓
+
 [/t2p-REFINE <ticket-id>] (optional, pre-refinement)
   → Pre-refinement analysis of a still-fuzzy story, above the code level: quality
     assessment, open questions, edge cases, architecture & ecosystem impact.
@@ -63,6 +70,7 @@ A structured, multi-stage AI development pipeline that takes you from a Jira tic
 
 | Prompt           | Purpose                                                 | Input                                            |
 | ---------------- | ------------------------------------------------------- | ------------------------------------------------ |
+| `/t2p-JIRA`      | Fetch ticket + related context, persist local ISSUE.md  | Parent ticket ID                                 |
 | `/t2p-REFINE`    | Optional pre-refinement story analysis, REFINEMENT.md   | Parent ticket ID (or paste ticket details)       |
 | `/t2p-EXPLORE`   | Optional domain exploration, grilling, CONTEXT.md       | Parent ticket ID (or paste ticket details)       |
 | `/t2p-PLAN`      | Fetch ticket, analyze, Q&A, group subtasks, create plan | Parent ticket ID                                 |
@@ -76,7 +84,8 @@ A structured, multi-stage AI development pipeline that takes you from a Jira tic
 
 | Artifact      | Location                                         | Lifecycle                                                                                     |
 | ------------- | ------------------------------------------------ | --------------------------------------------------------------------------------------------- |
-| REFINEMENT.md | `<spec_directory>/<ticket-id>/REFINEMENT.md`     | Optional. Pre-refinement analysis from `/t2p-REFINE`. Input to a refinement meeting; not consumed by later stages. Not checked into the repo. |
+| ISSUE.md      | `<spec_directory>/<ticket-id>/ISSUE.md`          | Local snapshot of the Jira ticket + parent/epic + subtasks + linked issues, from `/t2p-JIRA`. Created on first need and reused by REFINE, EXPLORE, and PLAN instead of re-fetching. Not checked into the repo. |
+| REFINEMENT.md | `<spec_directory>/<ticket-id>/REFINEMENT.md`     | Optional. Pre-refinement analysis from `/t2p-REFINE`. Input to a refinement meeting; `/t2p-EXPLORE` mines it for grilling seeds and `/t2p-PLAN` filters out its open questions. Not checked into the repo. |
 | CONTEXT.md    | `<spec_directory>/<ticket-id>/CONTEXT.md`        | Optional. Domain glossary from `/t2p-EXPLORE`. Consumed by PLAN and SPEC.                     |
 | ADRs       | `<spec_directory>/<ticket-id>/adr/`              | Optional. Decision records from `/t2p-EXPLORE`. Not checked into the repo.                    |
 | Plan       | `<spec_directory>/<ticket-id>/plan.md`           | Persisted. Coordination document across subtasks. Not checked into the repo.                  |
@@ -105,8 +114,20 @@ A structured, multi-stage AI development pipeline that takes you from a Jira tic
 - `/implement` **pauses after each step** with a summary — the developer reviews and says "continue."
 - `/implement` records decisions/deviations as **Implementation Notes** appended to the spec (only when noteworthy).
 - **Plan tracks subtask status only** — the plan owns cross-subtask coordination (sequencing, dependencies, high-level status). Detailed implementation checklists belong in the subtask spec, not duplicated in the plan. `/implement` updates the plan's subtask status to "In Progress"; the developer updates it to "Done" after merge.
+- **Ticket context (ISSUE.md)** — The ticket's content is fetched from Jira **once** and persisted at `<spec_directory>/<ticket-id>/ISSUE.md` by `/t2p-JIRA`. Stages that need the ticket (`/t2p-REFINE`, `/t2p-EXPLORE`, `/t2p-PLAN`) follow the **ticket context resolution** procedure below instead of fetching from Jira directly on every run. This avoids redundant Jira calls when the stages are run back-to-back.
 - **Domain context (CONTEXT.md)** — At the start of every stage that resolves a ticket ID, check `<spec_directory>/<ticket-id>/CONTEXT.md`. If it exists (produced by `/t2p-EXPLORE`), read it and treat its terms as **binding vocabulary** throughout the session. Flag any language that conflicts with the glossary. Also read ADRs from `<spec_directory>/<ticket-id>/adr/` if the directory exists.
 - **Self-reflection** — every prompt ends with a self-reflection step. Follow the process defined below.
+
+## Ticket context resolution
+
+Stages that need the ticket's content (`/t2p-REFINE`, `/t2p-EXPLORE`, `/t2p-PLAN`) must resolve it through the local snapshot, not by fetching Jira directly:
+
+1. **Look for the snapshot.** Read `<spec_directory>/<ticket-id>/ISSUE.md`.
+2. **If it exists:** use it as the source of truth for the ticket's summary, description, acceptance criteria, subtasks, parent/epic goal, and linked issues. Do **not** re-fetch from Jira unless the user explicitly asks to refresh.
+3. **If it does not exist:** run the `/t2p-JIRA` fetch-and-persist procedure automatically — fetch via the Jira MCP (or ask the user to paste details when Jira is disabled/unavailable), write `ISSUE.md`, then continue the current stage using it. Do this silently as a preparatory step; briefly note that the snapshot was created.
+4. **If Jira is disabled and the user cannot paste anything:** proceed with whatever context is available and note the gap.
+
+This keeps a single local copy of the ticket that the pre-code stages share, so running them back-to-back does not re-hit Jira each time. `/t2p-JIRA` can also be run directly to create or refresh the snapshot proactively.
 
 ## Skill integration
 

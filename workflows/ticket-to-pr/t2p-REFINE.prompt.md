@@ -21,6 +21,8 @@ Pre-refinement analysis for a story that is **not yet ready for development**. T
 
 **It does not run a live Q&A quiz.** You often cannot answer every point on the spot — that's the point. Open questions are captured **in the document** as a meeting agenda, not fired at you in chat.
 
+**In one line:** for a story too fuzzy to build — surface what's unclear as a meeting agenda. EXPLORE later sharpens vocabulary; PLAN slices the work into PRs.
+
 ## Step 0 — Adopt the refinement persona (from config)
 
 Read `refinement.persona_agent` from `t2p-config.yaml`:
@@ -32,13 +34,10 @@ Either way, apply these **analysis lenses** throughout: consistency, validity, m
 
 ## Step 1 — Gather ticket context
 
-If Jira MCP is configured (`t2p-config.yaml` → `mcp_servers.jira.enabled: true`), fetch:
+Resolve the ticket through the local snapshot, following the **ticket context resolution** procedure in `t2p-workflow.instructions.md`:
 
-- **Main ticket** (`<ticket-id>`): summary, status, description, issuetype, priority, labels, acceptance criteria
-- **Subtasks** (JQL `parent = "<ticket-id>"`): summary, status, description
-- **Linked issues** (JQL `issuekey in linkedIssues("<ticket-id>")`): summary, status, description
-
-If Jira is unavailable, ask the user to paste the ticket details.
+- Read `<spec_directory>/<ticket-id>/ISSUE.md` if it exists — it already consolidates the **main ticket**, **parent/epic goal**, **subtasks**, and **linked issues**. Treat it as the ticket source.
+- If it does not exist, run the `/t2p-JIRA` fetch-and-persist procedure automatically to create it (fetching via Jira, or asking the user to paste details when Jira is disabled/unavailable), then continue.
 
 **JQL quoting:** Always quote issue key values in JQL (e.g., `parent = "PROJ-123"`).
 
@@ -58,7 +57,7 @@ If the user skips a question, do **not** block — record the gap as an open que
 
 Orient yourself at a **systems level**, not implementation level. Search the codebase for the story's key domain terms (entities, services, endpoints, config keys) to understand which components and boundaries are in play and how the story ripples through them.
 
-Scan discipline: search/grep freely; read only what's needed to understand structure and boundaries; **max 5 full file reads**. The goal is blast radius and architectural fit — not implementation detail (that's `/t2p-SPEC`).
+Scan discipline: search/grep freely; read only what's needed to understand structure and boundaries; **max 5 full file reads**. This scan is for **architectural fit and blast radius** — not terminology (that's `/t2p-EXPLORE`), not a file-level change list (that's `/t2p-PLAN`), and not implementation detail (that's `/t2p-SPEC`).
 
 If Confluence/architecture docs are available and relevant, consult them for ecosystem context.
 

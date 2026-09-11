@@ -93,7 +93,7 @@ if [ "$NEEDS_SETUP" = true ]; then
   echo ""
 
   # Jira
-  echo "  Enable Jira MCP? Used by /t2p-REFINE, /t2p-EXPLORE, /t2p-PLAN, /t2p-REVIEW, /t2p-CREATE-PR."
+  echo "  Enable Jira MCP? Used by /t2p-JIRA, /t2p-REFINE, /t2p-EXPLORE, /t2p-PLAN, /t2p-REVIEW, /t2p-CREATE-PR."
   echo "  If disabled, the agent will ask you for ticket details instead."
   printf "  Enable? (y/N): "
   read -r jira_choice

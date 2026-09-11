@@ -19,9 +19,13 @@ tools:
 
 Interactive grilling session to resolve ambiguity, sharpen terminology, and surface hidden complexity before `/t2p-PLAN`.
 
+**In one line:** for a story you understand but whose vocabulary is slippery — resolve terms into a binding glossary. REFINE surfaces open questions; PLAN slices the work into PRs.
+
 ## Step 1 — Gather ticket context
 
-If Jira MCP is configured, fetch the main ticket, subtasks, and linked issues. Otherwise ask the user to paste ticket details. Extract key domain terms, entity names, and relationships as starting points.
+Resolve the ticket through the local snapshot, following the **ticket context resolution** procedure in `t2p-workflow.instructions.md`: read `<spec_directory>/<ticket-id>/ISSUE.md` if it exists; otherwise run the `/t2p-JIRA` fetch-and-persist procedure automatically to create it (or ask the user to paste details when Jira is unavailable), then continue. Use `ISSUE.md` as the ticket source — it already consolidates the main ticket, parent/epic, subtasks, and linked issues. Extract key domain terms, entity names, and relationships as starting points.
+
+**REFINEMENT.md (if present):** If `<spec_directory>/<ticket-id>/REFINEMENT.md` exists (from `/t2p-REFINE`), read it and mine it for grilling seeds — pull its **ambiguities & contradictions** (§4) and vocabulary-related **open questions** (§3) into this session. Resolve the terminology ones into CONTEXT.md; leave non-vocabulary questions (architecture, sequencing, ecosystem) for `/t2p-PLAN`. This is a read-if-present enhancement — REFINE is optional and REFINEMENT.md usually won't exist.
 
 **JQL quoting:** Always quote issue key values in JQL queries (e.g., `parent = "PROJ-123"`, not `parent = PROJ-123`). Project keys containing underscores or other special characters break unquoted JQL parsing.
 
@@ -29,7 +33,7 @@ If Jira MCP is configured, fetch the main ticket, subtasks, and linked issues. O
 
 Before asking the user anything, search the codebase for domain terms from the ticket — entity names, service names, model names, type definitions. Identify naming conventions and spot contradictions between ticket language and code. Also check for existing `CONTEXT.md` or `docs/adr/` files.
 
-Scan discipline: search/grep freely, read only relevant sections via line ranges, max 5 full file reads.
+Scan discipline: search/grep freely, read only relevant sections via line ranges, max 5 full file reads. This scan is for **terminology and naming alignment** — not architectural fit (that's `/t2p-REFINE`) or a file-level change list (that's `/t2p-PLAN`).
 
 ## Step 3 — Present findings and start grilling
 
@@ -37,6 +41,7 @@ Present a compact summary: domain terms found, how they map to code, and conflic
 
 ### Grilling behaviors
 
+- **Seed from REFINEMENT.md.** If a `REFINEMENT.md` exists, start from its flagged ambiguities and open questions — turn each vocabulary-related one into a grilling question rather than re-deriving them from scratch.
 - **Challenge terminology.** When the user uses a term that conflicts with the existing language in CONTEXT.md, call it out immediately. _"Your glossary defines 'cancellation' as X, but you seem to mean Y — which is it?"_
 - **Sharpen fuzzy language.** When the user uses vague or overloaded terms, propose a precise canonical term. _"You're saying 'account' — do you mean the Customer or the User? Those are different things."_
 - **Discuss concrete scenarios.** When domain relationships are being discussed, stress-test them with specific scenarios. Invent scenarios that probe edge cases and force the user to be precise about the boundaries between concepts.
