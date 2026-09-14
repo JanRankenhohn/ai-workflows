@@ -4,7 +4,7 @@
 
 mcp_servers:
   jira:
-    enabled: true # Required for /t2p-JIRA (and the auto-fetch in /t2p-REFINE, /t2p-EXPLORE, /t2p-PLAN) and /t2p-REVIEW
+    enabled: true # Required for /t2p-JIRA (and the auto-fetch in /t2p-REFINE, /t2p-EXPLORE, /t2p-GRILL, /t2p-PLAN) and /t2p-REVIEW
     name: "jira" # Must match your MCP server name in mcp.json / VS Code settings
   azure_devops:
     enabled: true # Required for /t2p-CREATE-PR
@@ -17,6 +17,14 @@ refinement:
   # This is analogous to tech_stack.review_criteria: swap in your own persona freely.
   # Set to false to run /t2p-REFINE with its built-in default analyst stance.
   persona_agent: "refinement-analyst"
+
+explore:
+  # /t2p-EXPLORE adopts this agent persona to give an interactive, hop-by-hop walkthrough
+  # of the current implementation. Reference a VS Code agent by name — a standalone
+  # `.agent.md` installed at user level, NOT shipped with the workflow (install it with
+  # install-agents.ps1 / install-agents.sh). Swap in your own guide persona freely.
+  # Set to false to run /t2p-EXPLORE with its built-in default codebase-guide stance.
+  persona_agent: "codebase-guide"
 
 tech_stack:
   # Map each stack to its review criteria and optional persona (agent file).

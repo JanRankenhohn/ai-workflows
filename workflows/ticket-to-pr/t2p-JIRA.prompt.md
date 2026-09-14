@@ -17,7 +17,7 @@ tools:
 
 > **Workflow prompt.** Read `t2p-workflow.instructions.md` for pipeline context and configuration before proceeding.
 
-Fetches a Jira ticket and its surrounding context **once** and persists it as `<spec_directory>/<ticket-id>/ISSUE.md`, so `/t2p-REFINE`, `/t2p-EXPLORE`, and `/t2p-PLAN` reuse the snapshot instead of re-fetching. Those stages invoke this procedure automatically when `ISSUE.md` is missing; run it directly to **create or refresh** the snapshot.
+Fetches a Jira ticket and its surrounding context **once** and persists it as `<spec_directory>/<ticket-id>/ISSUE.md`, so `/t2p-REFINE`, `/t2p-EXPLORE`, `/t2p-GRILL`, and `/t2p-PLAN` reuse the snapshot instead of re-fetching. Those stages invoke this procedure automatically when `ISSUE.md` is missing; run it directly to **create or refresh** the snapshot.
 
 ## Step 1 — Resolve the ticket ID and target path
 
@@ -101,7 +101,7 @@ Rules:
 
 ## Step 5 — Handoff
 
-Briefly confirm what was written (ticket title, counts of subtasks and linked issues) and the file path. Then recommend the next stage the user is likely headed to — typically _"Run `/t2p-REFINE <ticket-id>`"_ (fuzzy story), _"Run `/t2p-EXPLORE <ticket-id>`"_ (unfamiliar domain), or _"Run `/t2p-PLAN <ticket-id>`"_.
+Briefly confirm what was written (ticket title, counts of subtasks and linked issues) and the file path. Then recommend the next stage the user is likely headed to — typically _"Run `/t2p-REFINE <ticket-id>`"_ (fuzzy story), _"Run `/t2p-EXPLORE <ticket-id>`"_ (unfamiliar code), or _"Run `/t2p-PLAN <ticket-id>`"_.
 
 ## Step 6 — Self-reflection
 

@@ -17,7 +17,7 @@ tools:
 
 > **Workflow prompt.** Read `t2p-workflow.instructions.md` for pipeline context and configuration before proceeding.
 
-**In one line:** slice an understood story into PR-sized, independently mergeable chunks and sequence them. REFINE surfaces open questions; EXPLORE sharpens vocabulary — PLAN does neither, it decomposes.
+**In one line:** slice an understood story into PR-sized, independently mergeable chunks and sequence them. REFINE surfaces open questions; GRILL sharpens vocabulary — PLAN does neither, it decomposes.
 
 ## Step 1 — Fetch ticket data
 
@@ -30,7 +30,9 @@ If there are no subtasks, proceed with the parent ticket as a single work item.
 
 ## Step 2 — Lightweight codebase impact scan
 
-Identify key domain terms from the ticket and subtasks (entity names, service names, endpoint paths, configuration keys). Search the codebase using **file search and grep first**; read targeted sections only when grep matches are insufficient. This scan is for a **file-level change list and blast radius** — not architectural fit (that's `/t2p-REFINE`), not terminology (that's `/t2p-EXPLORE`), and not implementation detail (that's `/t2p-SPEC`).
+Identify key domain terms from the ticket and subtasks (entity names, service names, endpoint paths, configuration keys). Search the codebase using **file search and grep first**; read targeted sections only when grep matches are insufficient. This scan is for a **file-level change list and blast radius** — not architectural fit (that's `/t2p-REFINE`), not terminology (that's `/t2p-GRILL`), and not implementation detail (that's `/t2p-SPEC`).
+
+**LANDSCAPE.md (if present):** If `<spec_directory>/<ticket-id>/LANDSCAPE.md` exists (from `/t2p-EXPLORE`), read it first and use its flow map, key hops, and gotchas as a head start on the impact scan instead of re-deriving the same ground. It describes the **current** implementation — treat it as orientation, and still grep to confirm the specific files this ticket touches.
 
 Produce a short impact summary (max 15 lines) covering: layers affected, key files likely to change (max 10), and red flags (missing entities, no test coverage, naming mismatches).
 
@@ -47,9 +49,9 @@ Analyze the ticket and subtasks **only for issues that affect how the work is sp
 - Risk that should be isolated into its own PR (migrations, API contracts)
 - Existing codebase patterns that constrain how the work can be split
 
-**REFINEMENT.md filter:** If `<spec_directory>/<ticket-id>/REFINEMENT.md` exists (from `/t2p-REFINE`), consume its resolved decisions and do NOT re-raise its open questions — those belong to the refinement meeting, not the plan. Surface one here only if it directly blocks decomposition or sequencing.
+**REFINEMENT.md filter:** If `<spec_directory>/<ticket-id>/REFINEMENT.md` exists (from `/t2p-REFINE`), read the whole file and treat each inline `**Decision:**` answer (under the questions in §3–§5) as a resolved decision — do NOT re-raise questions that are answered there. Unanswered questions belong to the refinement meeting, not the plan; surface one here only if it directly blocks decomposition or sequencing.
 
-**CONTEXT.md filter:** Do NOT raise concerns that are already resolved in CONTEXT.md or ADRs. CONTEXT.md decisions override ticket ambiguity — they are the output of the EXPLORE stage. Only flag genuinely unresolved issues.
+**CONTEXT.md filter:** Do NOT raise concerns that are already resolved in CONTEXT.md or ADRs. CONTEXT.md decisions override ticket ambiguity — they are the output of the GRILL stage. Only flag genuinely unresolved issues.
 
 ## Step 4 — Decomposition
 

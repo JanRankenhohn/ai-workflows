@@ -21,7 +21,7 @@ Pre-refinement analysis for a story that is **not yet ready for development**. T
 
 **It does not run a live Q&A quiz.** You often cannot answer every point on the spot — that's the point. Open questions are captured **in the document** as a meeting agenda, not fired at you in chat.
 
-**In one line:** for a story too fuzzy to build — surface what's unclear as a meeting agenda. EXPLORE later sharpens vocabulary; PLAN slices the work into PRs.
+**In one line:** for a story too fuzzy to build — surface what's unclear as a meeting agenda. GRILL later sharpens vocabulary; PLAN slices the work into PRs.
 
 ## Step 0 — Adopt the refinement persona (from config)
 
@@ -41,7 +41,7 @@ Resolve the ticket through the local snapshot, following the **ticket context re
 
 **JQL quoting:** Always quote issue key values in JQL (e.g., `parent = "PROJ-123"`).
 
-**CONTEXT.md:** REFINE normally runs before EXPLORE, so `<spec_directory>/<ticket-id>/CONTEXT.md` usually won't exist. If it does (a re-run, or EXPLORE ran first), read it and treat its terms as binding vocabulary.
+**CONTEXT.md:** REFINE normally runs before GRILL, so `<spec_directory>/<ticket-id>/CONTEXT.md` usually won't exist. If it does (a re-run, or GRILL ran first), read it and treat its terms as binding vocabulary.
 
 ## Step 2 — Light context intake (brief, optional)
 
@@ -57,7 +57,7 @@ If the user skips a question, do **not** block — record the gap as an open que
 
 Orient yourself at a **systems level**, not implementation level. Search the codebase for the story's key domain terms (entities, services, endpoints, config keys) to understand which components and boundaries are in play and how the story ripples through them.
 
-Scan discipline: search/grep freely; read only what's needed to understand structure and boundaries; **max 5 full file reads**. This scan is for **architectural fit and blast radius** — not terminology (that's `/t2p-EXPLORE`), not a file-level change list (that's `/t2p-PLAN`), and not implementation detail (that's `/t2p-SPEC`).
+Scan discipline: search/grep freely; read only what's needed to understand structure and boundaries. Prefer grep-first and read files in **line ranges** rather than whole. Budget **up to ~10 full file reads** — and when the story builds on a substantial existing implementation (e.g. a cloned/sibling ticket already shipped much of the code), read as many as you genuinely need to map the status quo, staying grep-first to keep it efficient. This scan is for **architectural fit and blast radius** — not terminology (that's `/t2p-GRILL`), not a file-level change list (that's `/t2p-PLAN`), and not implementation detail (that's `/t2p-SPEC`).
 
 If Confluence/architecture docs are available and relevant, consult them for ecosystem context.
 
@@ -93,15 +93,15 @@ Produce the deliverable at `<spec_directory>/<ticket-id>/REFINEMENT.md`. **The d
 
 ## 3. Open questions for the meeting
 
-<The heart of the document. Group by theme. For each question: what to decide, why it matters, and a candidate answer / options / hypothesis where possible. Mark who might answer if known.>
+<The heart of the document. Group by theme. Give every question a **stable unique ID** `Q1`, `Q2`, … that does NOT restart per theme group — it must be unique across the whole document so decisions and cross-references stay unambiguous. For each question: what to decide, why it matters, and a candidate answer / options / hypothesis where possible. Mark who might answer if known. Add a `**Decision:** _(to be filled in the meeting)_` line under each — that inline line is where the answer is recorded and is the source of truth downstream stages read.>
 
 ## 4. Ambiguities & contradictions
 
-<Specific terms or statements that are unclear, overloaded, or conflict — with a proposed precise meaning to confirm.>
+<Specific terms or statements that are unclear, overloaded, or conflict — with a proposed precise meaning to confirm. Give each a unique ID continuing the same sequence as §3 (`Q7`, `Q8`, …) and add a `**Decision:** _(to be filled in the meeting)_` line so it can be resolved in place.>
 
 ## 5. Edge cases & failure modes
 
-<Boundary and failure scenarios whose expected behavior is unspecified. Deliberately thorough.>
+<Boundary and failure scenarios whose expected behavior is unspecified. Deliberately thorough. This is primarily a stress-test inventory that seeds the questions above — promote any case that genuinely needs a ruling into a §3 question. Where an edge case warrants its own decision without duplicating it into §3, you MAY give it a unique ID continuing the same sequence (`Q9`, `Q10`, …) and add an optional `**Decision:** _(to be filled in the meeting)_` line so it can be resolved in place. Cases left without an ID are brainstorm items, not commitments to decide.>
 
 ## 6. Architectural considerations & impact
 
@@ -122,16 +122,24 @@ Produce the deliverable at `<spec_directory>/<ticket-id>/REFINEMENT.md`. **The d
 ## 10. Draft acceptance criteria (to react to)
 
 <Testable draft ACs as a starting point for the team to refine — not final.>
+
+## 11. Open / deferred items (optional)
+
+<Optional, human-facing convenience index. Answers are recorded **inline** under each question as `**Decision:**` lines (§3–§5) — those are the source of truth, and downstream stages (/t2p-GRILL, /t2p-PLAN) read the whole file and consume them directly. This table is only a quick roll-up of what is still open or deferred after the meeting; list unresolved Q-IDs here, or omit the section entirely when nothing is outstanding.>
+
+| Q-ID | Still open / deferred — why |
+| ---- | -------------------------- |
+|      |                            |
 ```
 
-Omit sections that genuinely don't apply, but keep sections 1–3 always.
+Omit sections that genuinely don't apply, but keep sections 1–3 always. Record every answer inline in its question's `**Decision:**` line (the source of truth); §11 is an optional roll-up of still-open items — leave it empty or omit it when nothing is outstanding.
 
 ## Step 6 — Handoff
 
 Present a **brief** chat summary (do not dump the whole document): 3–5 headline open questions and the top risk. Point to the file, and recommend:
 
-- Refine the story with the team using `REFINEMENT.md` as the agenda; update the ticket afterward.
-- Once the story is understood, optionally run `/t2p-EXPLORE <ticket-id>` for domain terminology, then `/t2p-PLAN <ticket-id>`.
+- Refine the story with the team using `REFINEMENT.md` as the agenda; after the meeting, record each answer inline in its question's `**Decision:**` line (the source of truth downstream stages read), note any still-open items in §11, and update the ticket.
+- Once the story is understood, optionally run `/t2p-EXPLORE <ticket-id>` to walk the current implementation and `/t2p-GRILL <ticket-id>` to grill the domain, then `/t2p-PLAN <ticket-id>`.
 
 ## Step 7 — Self-reflection
 

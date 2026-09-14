@@ -3,116 +3,83 @@
 **Parent ticket:** <ticket-id> — <ticket title>
 **Plan:** `<spec_directory>/<ticket-id>/plan.md`
 **PR scope:** <1-sentence summary of what this PR delivers>
+**Type:** Behavioral | Structural <!-- classification from the design walkthrough -->
 **Created:** <date>
 
-## Context
+> **This is a decision spec, not a blueprint.** Capture what the code can't show on its own —
+> the chosen design and _why_, the contracts that cross boundaries, the behaviors that must hold,
+> and the non-obvious edge cases. Do NOT enumerate every file and signature; `/t2p-IMPLEMENT`
+> re-scans the codebase and decides mechanical detail. If a section doesn't apply, delete it.
 
-<Brief summary of what this subtask accomplishes. Reference the plan for full ticket context.>
+## Goal
 
-## Dependencies & Shared Contracts
+<2-3 sentences: what this subtask delivers and the user/business outcome behind it. The point of the change — not a file list.>
+
+## Approach & Rationale
+
+<The heart of the spec. Describe the chosen design in prose and, above all, WHY.>
+
+- **Chosen approach:** <the design direction agreed in the walkthrough>
+- **Why:** <the reasoning — constraints, existing patterns, trade-offs that drove it>
+- **Rejected alternatives:** <options considered and why they lost — omit if none>
+
+## Cross-subtask Contracts
+
+<Only what crosses a boundary — interfaces, models, endpoints, events other subtasks or callers depend on. Signatures in prose, no bodies. Delete this section if the subtask is self-contained.>
 
 ### Consumes (from prior subtasks)
 
-<List what this subtask assumes already exists from earlier subtasks in the implementation order. If this is the first subtask, write "None — this is the first subtask in the implementation order.">
+- <e.g., "Assumes `IOrderBusiness.Create()` from spec-backend-api.md exists"> — or "None."
 
-- <e.g., "Assumes `CreateOrderRequestDto` from spec-backend-api.md exists">
+### Produces (for later subtasks / callers)
 
-### Produces (for later subtasks)
+- <e.g., "Exposes `POST /orders` returning `OrderResponseDto`">
 
-<List what this subtask creates that later subtasks depend on.>
+## Behaviors
 
-- <e.g., "Exposes `IOrderBusiness.Create()` — consumed by frontend subtask">
+> **Include this section only for a Behavioral subtask** — new/changed observable behavior:
+> endpoints, business rules, validation, calculations, state transitions. For a **Structural**
+> subtask (refactor, plumbing, DI wiring, config, migration scaffolding) delete this whole
+> section; there is nothing observable to specify.
+>
+> This block is the **binding contract for `/t2p-TEST`**: each `Bn` maps to at least one test.
+> Cap it at the **meaningful** cases — happy path + key failures/boundaries. An exhaustive
+> permutation matrix belongs in `/t2p-TEST`, not here.
 
-### Shared interfaces or models
+### B1 — <short behavior title>
 
-<If this subtask introduces or modifies interfaces/models used across subtasks, define the contract here — signature only, no implementation.>
+- **Given** <precondition / state>
+- **When** <action / trigger>
+- **Then** <observable outcome>
 
-## Existing Architecture
+### B2 — <short behavior title>
 
-<Describe the relevant parts of the current codebase for this subtask.>
+- **Given** ... **When** ... **Then** ...
 
-**Limit: max 12 rows across all tables in this section.** Include only files directly modified
-in this subtask. Move supplementary context to a note in the relevant Changes Required item.
+## Edge Cases & Risks
 
-- Key files and their roles (table, <=12 rows total)
-- Relevant interfaces and their current method signatures
-- Data flow: API -> Business -> Database (as it exists today)
-- Existing patterns that this implementation should follow
+<Non-obvious boundary/failure scenarios and their expected handling, plus risks worth flagging. Keep to what isn't already obvious from the Behaviors above.>
 
-## Changes Required
+| Scenario / risk | Expected handling |
+| --------------- | ----------------- |
+| <edge case>     | <how to handle>   |
 
-For each change, specify the file path, action, and what to add or modify. Define **contracts only** — method signatures, property shapes, endpoint routes, model structures. Do NOT include method bodies or implementation logic.
+## Touch Points
 
-**What to add/change — rules:**
+<Orientation for `/t2p-IMPLEMENT`, NOT a blueprint. A short pointer list of the main files/layers this subtask touches so implementation has a starting map. Max ~8 rows. IMPLEMENT re-scans and owns the mechanical detail.>
 
-- Method signatures in prose only: `Move(long id, long? newParentId): Task<Model?>` — not full implementations.
-- **No code blocks.** No TypeScript/C# snippets of method bodies, hooks, or JSX.
-- If implementation detail must be captured, add it to the relevant Implementation Order step — not here.
-
-### 1. <Component/Layer name>
-
-**File:** `<exact file path>`
-**Action:** Create | Modify | Delete
-
-**What to add/change:**
-
-- <e.g., "Add method `Task<OrderModel> Create(CreateOrderRequestDto dto)` to `IOrderBusiness`">
-- <e.g., "Add `[HttpPost]` endpoint returning `ActionResult<OrderResponseDto>`">
-- <e.g., "Add property `string Name` to new `CreateOrderRequestDto`">
-
-**Rationale:** <Why this change, why this approach over alternatives>
-
-### 2. <Next component>
-
-...
-
-## Data Flow
-
-<Describe the complete data flow for the new/changed feature, from API endpoint to database and back. Use prose or a numbered sequence — not code. Include:>
-
-- Request/response model shapes (property names and types, not full class definitions)
-- Validation rules (what is checked, what errors are returned)
-- Business logic decisions (branching, calculations, side effects)
-- Database operations (queries, updates, transactions)
-- Event publishing (if applicable)
-
-## Edge Cases & Error Handling
-
-| Scenario          | Expected Behavior         |
-| ----------------- | ------------------------- |
-| <edge case>       | <how to handle>           |
-| <error condition> | <error response/behavior> |
-
-## Test Plan
-
-> **Note:** Tests are implemented separately via the `/t2p-TEST` prompt. This section defines WHAT to test — the `/t2p-TEST` prompt handles HOW.
-
-### Unit Tests
-
-| Test Name                            | Scenario | Expected Result |
-| ------------------------------------ | -------- | --------------- |
-| `<MethodName>_<Scenario>_<Expected>` | <setup>  | <assertion>     |
-
-### Integration Tests (if applicable)
-
-<Describe integration test scenarios>
+| File / area | Role in this change |
+| ----------- | ------------------- |
+| `<path>`    | <why it's touched>  |
 
 ## Migration / Deployment Notes
 
-<Any database migrations, config changes, or deployment steps required>
-
-## Implementation Order
-
-<Ordered list of steps to implement, with dependencies noted. Each step should be a logical unit that can be built and verified independently.>
-
-1. **Step 1: <title>** — <what to do, which Changes Required items this covers>
-2. **Step 2: <title>** — <what to do>
-3. ...
+<DB migrations, config changes, feature flags, deployment steps — omit if none.>
 
 ## Checklist
 
-- [ ] Implementation matches this spec
-- [ ] Edge cases from table above are handled
-- [ ] No breaking changes to existing API contracts
-- [ ] Unit tests written and passing
+- [ ] Implementation matches the approach above
+- [ ] Behaviors (or edge cases, for structural work) are handled
+- [ ] No unintended breaking changes to existing contracts
+- [ ] Tests written via `/t2p-TEST` (every behavior covered)
 - [ ] Reviewed via `/t2p-REVIEW`

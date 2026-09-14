@@ -78,4 +78,4 @@ if [ "$skipped" -gt 0 ]; then
   echo "Skipped $skipped agent file(s) (use --force to overwrite)"
 fi
 echo ""
-echo "Reference an agent from t2p-config.yaml via 'refinement.persona_agent: <name>'."
+echo "Reference an agent from t2p-config.yaml via 'refinement.persona_agent: <name>' or 'explore.persona_agent: <name>'."

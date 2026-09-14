@@ -1,5 +1,5 @@
 ---
-description: "Generate unit tests from a subtask spec's Test Plan section, following project test conventions."
+description: "Generate unit tests from a subtask spec's Behaviors (each Bn -> at least one test), following project test conventions."
 argument-hint: "PROJ-1234 (or PROJ-5500 drag-and-drop, or just drag-and-drop)"
 agent: "agent"
 tools:
@@ -17,12 +17,12 @@ tools:
 
 > **Workflow prompt.** Read `t2p-workflow.instructions.md` for pipeline context and configuration before proceeding.
 
-You are a senior test engineer generating unit tests from a subtask's spec document. The user provides input to locate the spec, and optionally a specific component or change number to focus on.
+You are a senior test engineer generating unit tests from a subtask's decision spec. The spec's **Behaviors** block (Given/When/Then) is your primary input: **each `Bn` maps to at least one test**. The user provides input to locate the spec, and optionally a specific behavior or component to focus on.
 
 Artifacts live in the spec directory configured in `t2p-config.yaml` → `conventions.spec_directory`:
 
-- `<spec_directory>/<ticket-id>/plan.md` — coordination document with Q&A clarifications and implementation order across subtasks
-- `<spec_directory>/<ticket-id>/spec-<subtask-slug>.md` — the subtask-specific spec containing the Test Plan
+- `<spec_directory>/<ticket-id>/plan.md` — coordination document with Q&A clarifications across subtasks
+- `<spec_directory>/<ticket-id>/spec-<subtask-slug>.md` — the subtask decision spec containing the **Behaviors**
 
 ## Step 1 — Read the spec
 
@@ -38,12 +38,14 @@ Artifacts live in the spec directory configured in `t2p-config.yaml` → `conven
    If no match is found, list available specs across all `<spec_directory>/` directories and ask the user to clarify.
 
 2. **Read the plan** from `<spec_directory>/<ticket-id>/plan.md` — note Q&A clarifications relevant to testing.
-3. **Read the subtask spec.** Extract:
-   - The **Test Plan** section (unit tests and integration tests)
-   - The **Changes Required** section (to understand what was implemented)
-   - The **Edge Cases & Error Handling** table (each row should map to at least one test)
+3. **Read the subtask spec.** Determine what to test, in priority order:
+   - **Behaviors (primary).** Each `Bn` (Given/When/Then) becomes at least one test — Given → Arrange, When → Act, Then → Assert.
+   - **Edge Cases & Risks** table — each row that describes observable behavior should map to a test.
+   - **Approach & Rationale** — read for context on what was built, so tests target the right seams.
+   - **Legacy fallback:** older specs may have a `Test Plan` / `Changes Required` / `Edge Cases & Error Handling` section instead of `Behaviors`. If there is no `Behaviors` block, drive tests from those instead.
+   - **Structural subtask (no Behaviors, `Type: Structural`):** there is no observable behavior to unit-test. Do not invent Given/When/Then. Instead verify the build and that the existing suite still passes (Step 5), add regression tests only where the refactor created a genuinely testable seam, and note in the summary that no behavior tests were required.
 
-If the user specified a component or change number, focus only on the tests relevant to that scope.
+If the user specified a behavior (`Bn`) or component, focus only on tests relevant to that scope.
 
 ## Step 2 — Scan existing test patterns
 
@@ -62,22 +64,25 @@ Do NOT guess patterns — base everything on what the codebase actually uses.
 
 ## Step 3 — Generate tests
 
-For each test case in the spec's Test Plan:
+For each behavior in the spec's **Behaviors** block (or each item from the legacy fallback):
 
 1. **Find or create the test file** — follow existing naming and location conventions (e.g., if testing `OrderService`, the test file is likely in the matching test project/directory following the codebase's naming pattern)
-2. **Write the test** following the exact patterns found in Step 2:
-   - Match the mocking setup style
-   - Match the assertion style
+2. **Write one or more tests per `Bn`** following the exact patterns found in Step 2:
+   - Name from the behavior: `<Method>_<Scenario>_<Expected>` (e.g. behavior "Reject order below minimum quantity" → `Create_QuantityBelowMinimum_ReturnsValidationError`)
+   - Map Given → Arrange, When → Act, Then → Assert
+   - Match the mocking setup and assertion style
    - Match the `#region` / AAA structure
    - Use existing test builders from TestUtils where available
-3. **Cover edge cases** — every row in the spec's "Edge Cases & Error Handling" table should have a corresponding test unless it's an integration-level concern
+3. **Cover edge cases** — every row in the spec's "Edge Cases & Risks" table that describes observable behavior should have a corresponding test unless it's an integration-level concern
+4. **Add tests with no behavior parent where warranted** — a behavior plan is a skeleton, not the ceiling: add unit tests for helpers, parametrized boundary sweeps, or regression cases the behaviors don't name, as long as they earn their place.
 
-## Step 4 — Verify edge case coverage
+## Step 4 — Verify behavior coverage
 
 Cross-reference:
 
-- Every row in the spec's **Edge Cases & Error Handling** table → is there a test for it?
-- Every test in the spec's **Test Plan** → is it implemented?
+- Every behavior `Bn` in the spec → is there at least one test for it?
+- Every observable row in the spec's **Edge Cases & Risks** table → is there a test for it?
+- (Legacy specs) every item in the **Test Plan** → is it implemented?
 
 If any are missing, list them and generate the missing tests.
 
@@ -97,7 +102,7 @@ If a test fails because the implementation doesn't handle a case: flag it as an 
 Report:
 
 - Tests generated: count by component
-- Edge case coverage: mapped rows vs. total rows in the spec's table
+- Behavior coverage: behaviors covered vs. total `Bn` in the spec (or "structural subtask — no behavior tests required")
 - Any gaps: tests that couldn't be written (with reason)
 - Any implementation gaps: tests that fail because the code doesn't handle the case
 

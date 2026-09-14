@@ -1,6 +1,6 @@
 ---
 name: domain-sketch
-description: "Socratic requirements-discovery session for fuzzy, greenfield domains where there is no ticket, no customer input, and no code to react to yet. Interactively pulls a provisional concept map out of the user — entities, relationships, and confidence markers — and captures it as a living DOMAIN-SKETCH.md. Use at the very start of a project, before /t2p-EXPLORE, when the team still needs to figure out what it even wants to build."
+description: "Socratic requirements-discovery session for fuzzy, greenfield domains where there is no ticket, no customer input, and no code to react to yet. Interactively pulls a provisional concept map out of the user — entities, relationships, and confidence markers — and captures it as a living DOMAIN-SKETCH.md. Use at the very start of a project, when the team still needs to figure out what it even wants to build."
 argument-hint: "project or topic name (optional — or paste any early notes)"
 ---
 
@@ -8,7 +8,7 @@ argument-hint: "project or topic name (optional — or paste any early notes)"
 
 An interactive discovery session for the earliest phase of requirements engineering: the point where the domain is fuzzy, there is no ticket to react to, no customer telling you what to build, and possibly no code yet. Your job is to help the user **discover what concepts even exist** and how they relate — and to keep the still-unknown parts visibly unknown.
 
-This is a **divergent** session. It comes *before* convergent work like `/t2p-EXPLORE`. Where EXPLORE resolves terminology against an existing ticket and codebase, this session surfaces the terminology in the first place. The output — `DOMAIN-SKETCH.md` — is a deliberately provisional proto-glossary that EXPLORE can later harden into `CONTEXT.md`.
+This is a **divergent** session. It comes *before* any convergent work that pins terminology down against a concrete ticket or codebase — it surfaces the terminology in the first place. The output — `DOMAIN-SKETCH.md` — is a deliberately provisional proto-glossary that a later refinement pass can harden into a stable glossary.
 
 ## Prime directive: extract, don't invent
 
@@ -75,7 +75,7 @@ The **prose definition list is the source of truth.** The Mermaid diagram is **r
 # Domain Sketch — <Project / Topic>
 
 > Provisional. Confidence: **solid** = decided, **tentative** = working assumption, **? contested** = unknown/disputed.
-> This sketch seeds `/t2p-EXPLORE`, which hardens resolved terms into `CONTEXT.md`.
+> A provisional working artifact — refine and harden it as the domain firms up.
 
 ## Concepts
 
@@ -111,6 +111,6 @@ When the user winds down (or the map has stabilized), close with:
 1. **Concepts by confidence** — quick counts / lists of solid vs. tentative vs. contested.
 2. **The open agenda** — the ranked list of `?` contested items. Lead with the ones that would most change the design if resolved. *This is what the user takes into a refinement meeting.*
 3. **Non-goals** — what was ruled out.
-4. **Next step** — point at the pipeline: _"`DOMAIN-SKETCH.md` is ready. Run `/t2p-EXPLORE` when you have a ticket to attach it to — it will harden the solid/tentative concepts into `CONTEXT.md` and use the contested items as its grilling agenda."_
+4. **Next step** — the sketch is ready to carry forward: its solid/tentative concepts form a starting glossary for whatever refinement, design, or planning step comes next, and its contested `?` items are the agenda for that conversation.
 
 Do not over-summarize the conversation itself — the sketch is the artifact. Keep the handoff tight.

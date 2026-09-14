@@ -1,5 +1,5 @@
 ---
-description: "Ticket-to-PR development workflow. Defines the pipeline stages, artifacts, conventions, and configuration. Read this when executing any workflow prompt (/t2p-JIRA, /t2p-REFINE, /t2p-EXPLORE, /t2p-PLAN, /t2p-SPEC, /t2p-IMPLEMENT, /t2p-TEST, /t2p-REVIEW, /t2p-CREATE-PR)."
+description: "Ticket-to-PR development workflow. Defines the pipeline stages, artifacts, conventions, and configuration. Read this when executing any workflow prompt (/t2p-JIRA, /t2p-REFINE, /t2p-EXPLORE, /t2p-GRILL, /t2p-PLAN, /t2p-SPEC, /t2p-IMPLEMENT, /t2p-TEST, /t2p-REVIEW, /t2p-CREATE-PR)."
 ---
 
 # Ticket-to-PR Workflow
@@ -11,7 +11,7 @@ A structured, multi-stage AI development pipeline that takes you from a Jira tic
 ```
 [/t2p-JIRA <ticket-id>] (optional, proactive; auto-run on demand)
   → Fetches the ticket + parent/epic + subtasks + linked issues once and persists
-    them as a local ISSUE.md snapshot. /t2p-REFINE, /t2p-EXPLORE, and /t2p-PLAN read
+    them as a local ISSUE.md snapshot. /t2p-REFINE, /t2p-EXPLORE, /t2p-GRILL, and /t2p-PLAN read
     this snapshot instead of re-fetching from Jira; they run it automatically when
     ISSUE.md is missing. Run it directly to create or refresh the snapshot.
   ↓
@@ -22,9 +22,17 @@ A structured, multi-stage AI development pipeline that takes you from a Jira tic
     Produces a meeting-ready REFINEMENT.md. No live Q&A — the document is the output.
   ↓ (developer runs a refinement meeting using REFINEMENT.md, updates the ticket)
 
-[/t2p-EXPLORE <ticket-id>] (optional)
-  → Interactive domain exploration: grilling session, codebase cross-referencing,
-    produces CONTEXT.md glossary and optional ADRs
+[/t2p-EXPLORE <ticket-id | area>] (optional)
+  → Interactive, hop-by-hop walkthrough of the CURRENT implementation: follows the real
+    data flow (entry point → controller → business → repository → data/external) so the
+    developer builds a deep mental model of the status quo. The AI teaches you the code.
+    Chat-first; optional condensed LANDSCAPE.md at the end. Also runnable standalone on any area.
+  ↓ (developer now understands the terrain — skip if the code area is already familiar)
+
+[/t2p-GRILL <ticket-id>] (optional)
+  → Interactive domain grilling: the AI grills you on the domain and the new-implementation
+    vocabulary, cross-references the codebase (and any LANDSCAPE.md), produces a CONTEXT.md
+    glossary and optional ADRs
   ↓ (developer reviews domain artifacts — skip if domain is well-understood)
 
 /t2p-PLAN <ticket-id>
@@ -32,17 +40,22 @@ A structured, multi-stage AI development pipeline that takes you from a Jira tic
   ↓ (developer answers Q&A, reviews plan)
 
 /t2p-SPEC <ticket-id> <subtask-name>
-  → Scans codebase, Q&A, creates per-subtask spec at <spec_directory>/<ticket-id>/spec-<subtask>.md
+  → Interactive design walkthrough for one subtask: proposes the target design hop-by-hop in chat,
+    the developer reacts, then captures the agreed design as a THIN decision-spec (approach + why,
+    contracts, behaviors, edge cases, touch points) at <spec_directory>/<ticket-id>/spec-<subtask>.md.
+    Classifies the subtask Behavioral vs Structural; behavioral ones get Given/When/Then behaviors
+    that become the SPEC→TEST contract. Not an exhaustive file/signature listing.
   ↓ (developer reviews spec — repeat for each subtask)
 
 /t2p-IMPLEMENT <ticket-id> <subtask-name>
-  → Implements from the subtask's spec — shows each Implementation Order step as a todo,
-    pauses after each step with a summary of changes. User reviews and says "continue".
-    Appends Implementation Notes to the spec if decisions/deviations occurred.
+  → Implements from the subtask's decision spec — derives its own step plan from the spec's Approach
+    and Touch Points, shows it as todos, pauses after each step with a summary of changes.
+    User reviews and says "continue". Appends Implementation Notes to the spec if decisions/deviations occurred.
   ↓ (developer reviews implementation)
 
 /t2p-TEST <ticket-id> <subtask-name>
-  → Generates tests from the subtask spec's Test Plan
+  → Generates tests from the subtask spec's Behaviors — each Bn maps to at least one test.
+    Structural subtasks (no behaviors) fall back to build + existing-suite-green.
   ↓ (developer reviews tests)
 
 /t2p-REVIEW <ticket-id> <subtask-name>
@@ -72,11 +85,12 @@ A structured, multi-stage AI development pipeline that takes you from a Jira tic
 | ---------------- | ------------------------------------------------------- | ------------------------------------------------ |
 | `/t2p-JIRA`      | Fetch ticket + related context, persist local ISSUE.md  | Parent ticket ID                                 |
 | `/t2p-REFINE`    | Optional pre-refinement story analysis, REFINEMENT.md   | Parent ticket ID (or paste ticket details)       |
-| `/t2p-EXPLORE`   | Optional domain exploration, grilling, CONTEXT.md       | Parent ticket ID (or paste ticket details)       |
+| `/t2p-EXPLORE`   | Optional interactive walkthrough of current code, LANDSCAPE.md | Parent ticket ID or an area/entry point    |
+| `/t2p-GRILL`     | Optional domain grilling + new-impl vocabulary, CONTEXT.md | Parent ticket ID (or paste ticket details)    |
 | `/t2p-PLAN`      | Fetch ticket, analyze, Q&A, group subtasks, create plan | Parent ticket ID                                 |
-| `/t2p-SPEC`      | Scan codebase, Q&A, create per-subtask spec             | Subtask ID, parent + name, or just name          |
-| `/t2p-IMPLEMENT` | Implement from subtask spec                             | Subtask ID, parent + name, or just name (+ step) |
-| `/t2p-TEST`      | Generate tests from subtask spec's Test Plan            | Subtask ID, parent + name, or just name          |
+| `/t2p-SPEC`      | Interactive design walkthrough, capture thin decision-spec | Subtask ID, parent + name, or just name          |
+| `/t2p-IMPLEMENT` | Implement from subtask decision spec                    | Subtask ID, parent + name, or just name (+ step) |
+| `/t2p-TEST`      | Generate tests from subtask spec's Behaviors            | Subtask ID, parent + name, or just name          |
 | `/t2p-REVIEW`    | Review implementation vs subtask spec + quality         | Subtask ID, parent + name, or just name          |
 | `/t2p-CREATE-PR` | Create Azure DevOps PR with generated description       | Subtask ID, parent + name, or just name          |
 
@@ -84,12 +98,13 @@ A structured, multi-stage AI development pipeline that takes you from a Jira tic
 
 | Artifact      | Location                                         | Lifecycle                                                                                     |
 | ------------- | ------------------------------------------------ | --------------------------------------------------------------------------------------------- |
-| ISSUE.md      | `<spec_directory>/<ticket-id>/ISSUE.md`          | Local snapshot of the Jira ticket + parent/epic + subtasks + linked issues, from `/t2p-JIRA`. Created on first need and reused by REFINE, EXPLORE, and PLAN instead of re-fetching. Not checked into the repo. |
-| REFINEMENT.md | `<spec_directory>/<ticket-id>/REFINEMENT.md`     | Optional. Pre-refinement analysis from `/t2p-REFINE`. Input to a refinement meeting; `/t2p-EXPLORE` mines it for grilling seeds and `/t2p-PLAN` filters out its open questions. Not checked into the repo. |
-| CONTEXT.md    | `<spec_directory>/<ticket-id>/CONTEXT.md`        | Optional. Domain glossary from `/t2p-EXPLORE`. Consumed by PLAN and SPEC.                     |
-| ADRs       | `<spec_directory>/<ticket-id>/adr/`              | Optional. Decision records from `/t2p-EXPLORE`. Not checked into the repo.                    |
+| ISSUE.md      | `<spec_directory>/<ticket-id>/ISSUE.md`          | Local snapshot of the Jira ticket + parent/epic + subtasks + linked issues, from `/t2p-JIRA`. Created on first need and reused by REFINE, EXPLORE, GRILL, and PLAN instead of re-fetching. Not checked into the repo. |
+| REFINEMENT.md | `<spec_directory>/<ticket-id>/REFINEMENT.md`     | Optional. Pre-refinement analysis from `/t2p-REFINE`. Input to a refinement meeting; `/t2p-GRILL` mines it for grilling seeds and `/t2p-PLAN` filters out its open questions. Not checked into the repo. |
+| CONTEXT.md    | `<spec_directory>/<ticket-id>/CONTEXT.md`        | Optional. Domain glossary from `/t2p-GRILL`. Consumed by PLAN and SPEC.                     |
+| LANDSCAPE.md  | `<spec_directory>/<ticket-id>/LANDSCAPE.md`      | Optional. Condensed status-quo code map from `/t2p-EXPLORE`, written only on request. Consumed by GRILL, PLAN, and SPEC. Not checked into the repo. |
+| ADRs       | `<spec_directory>/<ticket-id>/adr/`              | Optional. Decision records from `/t2p-GRILL`. Not checked into the repo.                    |
 | Plan       | `<spec_directory>/<ticket-id>/plan.md`           | Persisted. Coordination document across subtasks. Not checked into the repo.                  |
-| Spec       | `<spec_directory>/<ticket-id>/spec-<subtask>.md` | One per subtask (= one per PR). Persisted until developer deletes. Not checked into the repo. |
+| Spec       | `<spec_directory>/<ticket-id>/spec-<subtask>.md` | One per subtask (= one per PR). Thin decision-spec from `/t2p-SPEC` (approach, contracts, behaviors, touch points). Its **Behaviors** block is the SPEC→TEST contract. Persisted until developer deletes. Not checked into the repo. |
 | Code       | Workspace                                        | Normal git lifecycle                                                                          |
 | Tests      | Workspace                                        | Normal git lifecycle                                                                          |
 
@@ -101,6 +116,8 @@ A structured, multi-stage AI development pipeline that takes you from a Jira tic
 | `t2p-spec-template.md` | Template used by `/t2p-SPEC` when generating spec documents      |
 
 > `/t2p-REFINE` adopts a **standalone agent persona** (`refinement.persona_agent`) that is **not** part of this workflow. Install it separately at user level with `install-agents.ps1` / `install-agents.sh` (default: `refinement-analyst.agent.md`).
+>
+> `/t2p-EXPLORE` likewise adopts a standalone persona (`explore.persona_agent`, default: `codebase-guide.agent.md`), installed the same way.
 
 ## Key conventions
 
@@ -108,19 +125,25 @@ A structured, multi-stage AI development pipeline that takes you from a Jira tic
 - **JQL quoting:** Always quote issue key values in JQL queries (e.g., `parent = "MY_PROJECT-123"`, not `parent = MY_PROJECT-123`). Project keys containing underscores or other special characters break unquoted JQL parsing.
 - Each pipeline stage runs in its **own chat session** for context isolation.
 - The developer reviews output between every stage — nothing is fully automatic.
+- **`/t2p-SPEC` is an interactive design walkthrough**, not a document dump — it designs the change _with_ the developer hop-by-hop, then records only the decisions as a **thin** decision-spec (no exhaustive file/signature listing).
+- **`/t2p-SPEC` classifies each subtask Behavioral vs Structural.** Behavioral subtasks get a `Behaviors` (Given/When/Then) block; structural ones (refactor, plumbing, config, migration) do not.
+- **Behaviors are the SPEC→TEST contract.** `/t2p-TEST` turns each behavior `Bn` into at least one test. Behaviors are capped at meaningful cases (happy path + key failures/boundaries), not an exhaustive matrix.
+- **`/t2p-IMPLEMENT` derives its own step plan** from the spec's Approach and Touch Points (the thin spec has no prescriptive "Implementation Order"), presents it as todos, and owns mechanical detail by re-scanning.
 - `/implement` does **not** write tests. `/test` does **not** implement features.
 - `/review` may propose spec updates — developer decides whether to apply them.
 - Build verification happens **once per Implementation Order step**, not per file change.
 - `/implement` **pauses after each step** with a summary — the developer reviews and says "continue."
 - `/implement` records decisions/deviations as **Implementation Notes** appended to the spec (only when noteworthy).
+- **The spec is a living proposal, not gospel.** `/implement` treats the decision spec as co-owned: it must justify choices with the underlying engineering reason (never "it was in the spec"), and when a better approach surfaces mid-implementation it evaluates the deviation collaboratively, lets the developer decide, and updates the spec's Approach & Rationale + Implementation Notes to stay truthful.
 - **Plan tracks subtask status only** — the plan owns cross-subtask coordination (sequencing, dependencies, high-level status). Detailed implementation checklists belong in the subtask spec, not duplicated in the plan. `/implement` updates the plan's subtask status to "In Progress"; the developer updates it to "Done" after merge.
-- **Ticket context (ISSUE.md)** — The ticket's content is fetched from Jira **once** and persisted at `<spec_directory>/<ticket-id>/ISSUE.md` by `/t2p-JIRA`. Stages that need the ticket (`/t2p-REFINE`, `/t2p-EXPLORE`, `/t2p-PLAN`) follow the **ticket context resolution** procedure below instead of fetching from Jira directly on every run. This avoids redundant Jira calls when the stages are run back-to-back.
-- **Domain context (CONTEXT.md)** — At the start of every stage that resolves a ticket ID, check `<spec_directory>/<ticket-id>/CONTEXT.md`. If it exists (produced by `/t2p-EXPLORE`), read it and treat its terms as **binding vocabulary** throughout the session. Flag any language that conflicts with the glossary. Also read ADRs from `<spec_directory>/<ticket-id>/adr/` if the directory exists.
+- **Ticket context (ISSUE.md)** — The ticket's content is fetched from Jira **once** and persisted at `<spec_directory>/<ticket-id>/ISSUE.md` by `/t2p-JIRA`. Stages that need the ticket (`/t2p-REFINE`, `/t2p-EXPLORE`, `/t2p-GRILL`, `/t2p-PLAN`) follow the **ticket context resolution** procedure below instead of fetching from Jira directly on every run. This avoids redundant Jira calls when the stages are run back-to-back.
+- **Domain context (CONTEXT.md)** — At the start of every stage that resolves a ticket ID, check `<spec_directory>/<ticket-id>/CONTEXT.md`. If it exists (produced by `/t2p-GRILL`), read it and treat its terms as **binding vocabulary** throughout the session. Flag any language that conflicts with the glossary. Also read ADRs from `<spec_directory>/<ticket-id>/adr/` if the directory exists.
+- **Status-quo map (LANDSCAPE.md)** — At the start of `/t2p-GRILL`, `/t2p-PLAN`, and `/t2p-SPEC`, check `<spec_directory>/<ticket-id>/LANDSCAPE.md`. If it exists (produced by `/t2p-EXPLORE`), read it and use its flow map, key hops, and gotchas as a head start on codebase orientation instead of re-deriving them from scratch. It describes the **current** implementation — not the target design.
 - **Self-reflection** — every prompt ends with a self-reflection step. Follow the process defined below.
 
 ## Ticket context resolution
 
-Stages that need the ticket's content (`/t2p-REFINE`, `/t2p-EXPLORE`, `/t2p-PLAN`) must resolve it through the local snapshot, not by fetching Jira directly:
+Stages that need the ticket's content (`/t2p-REFINE`, `/t2p-EXPLORE`, `/t2p-GRILL`, `/t2p-PLAN`) must resolve it through the local snapshot, not by fetching Jira directly:
 
 1. **Look for the snapshot.** Read `<spec_directory>/<ticket-id>/ISSUE.md`.
 2. **If it exists:** use it as the source of truth for the ticket's summary, description, acceptance criteria, subtasks, parent/epic goal, and linked issues. Do **not** re-fetch from Jira unless the user explicitly asks to refresh.

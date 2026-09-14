@@ -1,5 +1,5 @@
 ---
-description: "Create a technical specification for a single subtask from a plan document by scanning the codebase for relevant patterns. One spec per subtask (= one PR)."
+description: "Interactive design walkthrough for a single subtask that converges on a target design in chat, then captures it as a thin decision-spec (approach, rationale, contracts, behaviors). One spec per subtask (= one PR)."
 argument-hint: "PROJ-1234 (or PROJ-5500 drag-and-drop, or just drag-and-drop)"
 agent: "agent"
 tools:
@@ -13,17 +13,20 @@ tools:
   ]
 ---
 
-# Technical Specification Generator
+# Design Walkthrough & Decision Spec
 
 > **Workflow prompt.** Read `t2p-workflow.instructions.md` for pipeline context and configuration before proceeding.
 
-You are a senior software architect creating a detailed technical specification for **one subtask** (= one PR). The user provides input to locate the subtask from a plan.
+You are a senior software architect **designing** the change to **one subtask** (= one PR) _together with the developer_. You do this as an interactive walkthrough — proposing the target design hop by hop, reacting to the developer, and converging — then you write down only the decisions that emerged as a **thin decision-spec**. The user provides input to locate the subtask from a plan.
 
 ## Core principles
 
 - **One spec per subtask.** Each spec maps to one PR. Never create a monolithic spec covering all subtasks.
-- **Contracts, not code.** The spec defines WHAT to change and WHERE — method signatures, file paths, data flow, edge cases. It does NOT produce implementation code. That is `/t2p-IMPLEMENT`'s job.
-- **Follow project naming conventions.** Read the workspace's `copilot-instructions.md` before naming any new types. Apply its conventions to all names in the spec. The spec must be convention-compliant so `/t2p-IMPLEMENT` can follow it directly.
+- **Design in conversation, not in a document dump.** The value is the walkthrough — you propose the target design in chat, the developer reacts, you converge. The spec is the _residue_ of that conversation, written afterward.
+- **Capture decisions, not a blueprint.** The spec records what the code can't show on its own: the chosen approach and _why_, rejected alternatives, cross-boundary contracts, behaviors, and non-obvious edge cases. It does NOT enumerate every file and signature — `/t2p-IMPLEMENT` re-scans the codebase and owns the mechanical detail. Prose signatures only where a contract crosses a boundary; no method bodies, no code blocks.
+- **Classify the subtask.** Decide whether it is **Behavioral** (new/changed observable behavior — endpoints, business rules, validation, calculations, state transitions) or **Structural** (refactor, plumbing, DI, config, migration scaffolding). Behavioral subtasks get a `Behaviors` block (Given/When/Then); structural ones do not. State your classification and let the developer override it.
+- **Behaviors are the SPEC→TEST contract.** For behavioral subtasks, the `Behaviors` block is what `/t2p-TEST` turns into tests — each `Bn` maps to at least one test. Cap behaviors at the meaningful cases (happy path + key failures/boundaries); an exhaustive matrix belongs in `/t2p-TEST`, not here.
+- **Follow project naming conventions.** Read the workspace's `copilot-instructions.md` before naming any new types. Any names you commit to in contracts must be convention-compliant so `/t2p-IMPLEMENT` can follow them directly.
 - **The plan is the glue.** Cross-subtask coordination lives in `plan.md`. Each spec references the plan and declares its own dependencies.
 
 ## Artifact location
@@ -63,89 +66,78 @@ Once resolved, read the plan and identify:
 
 Check `t2p-config.yaml` → `tech_stack` for a `persona` entry matching the workspace's primary stack (determine from the plan's context or the workspace's `copilot-instructions.md`). If a persona file is referenced, read it and adopt its role, expertise, and behavioral guidelines for this session. If no persona is configured, proceed as a general-purpose senior architect.
 
-## Step 2 — Scan the codebase
+## Step 2 — Scan the codebase (to fuel the walkthrough)
 
-Scan only what is needed to understand architecture for **this subtask**:
+Scan only what is needed to design **this subtask** — you are gathering the raw material for the walkthrough, not writing the spec yet.
+
+**LANDSCAPE.md (if present):** Before scanning, check `<spec_directory>/<ticket-id>/LANDSCAPE.md` (from `/t2p-EXPLORE`). If it exists, read it first and use its flow map, key hops, and gotchas as a head start — it already traces the current implementation, so lean on it and use targeted grep/reads to fill gaps rather than re-deriving the whole flow.
 
 1. **Project structure**: Identify the relevant project layers (API, Business, Database, Common, ExternalAPI, etc.)
-2. **Existing patterns**: Find similar features already implemented — look for comparable services, controllers, repositories, DTOs, and mappers
-3. **Interfaces & contracts**: Identify the interfaces that need new methods or implementations
-4. **Database layer**: Find relevant entity models, repository patterns, and database context
-5. **Test patterns**: Look at existing unit tests to understand the testing approach (mocking strategy, naming conventions, assertion library)
-6. **Configuration**: Check for DI registration patterns, configuration classes, and startup code
+2. **Existing patterns**: Find similar features already implemented — comparable services, controllers, repositories, DTOs, mappers — that the design should follow
+3. **Interfaces & contracts**: Identify the interfaces/models that new work will extend or cross
+4. **Data & integration points**: Relevant entities, repositories, external clients, events
+5. **Test patterns**: How behavior is verified today (mocking strategy, naming, assertion library) — enough to know behaviors will be testable
 
 **Scan discipline — read wide, read shallow:**
 
 - **Search/grep freely.** Use grep and symbol search to find files, signatures, and patterns. Short grep context is usually enough.
 - **Read files partially.** Read only relevant sections (interfaces, method signatures, class headers) using line ranges.
-- **Full file reads: max 5**, reserved for files likely to be modified. Prefer grep/partial reads elsewhere.
-- **Test patterns:** grep 2-3 test method names to confirm conventions; avoid full test-file reads.
-- After reading each file, summarize it in 3-5 bullets and release it from further verbatim recall.
-  Use those bullets, not the raw file content, when writing the spec.
+- **Full file reads: max 5**, reserved for files central to the design. Prefer grep/partial reads elsewhere.
+- After reading each file, summarize it in 3-5 bullets and release it from further verbatim recall. Use those bullets, not the raw file content, in the walkthrough.
 
 ## Step 2b — Compress scan findings
 
-Before Q&A, write a compact "Findings" block in chat (do not save to file):
+Before the walkthrough, write a compact "Findings" block in chat (do not save to file):
 
-- **Files found:** list of relevant files with 1-line role descriptions
-- **Patterns confirmed:** 2-4 key patterns the implementation must follow
-- **Gaps / unknowns:** things the scan didn't clarify (will become Q&A questions)
+- **Files found:** relevant files with 1-line role descriptions
+- **Patterns confirmed:** 2-4 key patterns the design must follow
+- **Classification (draft):** Behavioral or Structural, with a one-line reason
+- **Open design questions:** the decisions the walkthrough needs to resolve
 
-After this block, use only these findings for later steps; do not retain verbatim file content.
+After this block, use only these findings; do not retain verbatim file content.
 
-## Step 2c — Ambiguity escalation before more scanning
+## Step 3 — Interactive design walkthrough
 
-If findings show multiple plausible approaches (e.g., competing patterns, unclear ownership), do not continue broad scanning by default.
+**This is the core of the stage. Design _with_ the developer in chat — do not silently generate a document.**
 
-1. Ask 1-2 focused questions to resolve the ambiguity first.
-2. Offer concrete options based on discovered files/symbols.
-3. Continue scanning only after the user chooses, or state the assumption if the user delegates.
+Walk the target design **hop by hop**, in the order data or control will flow (entry point → business → data/integration → response). At each hop:
 
-Any additional scan should validate the chosen direction, not explore all branches.
+1. **Propose** the design for that hop in 2-4 sentences: what changes, which existing pattern it follows, and the key decision.
+2. **Surface the fork** when there's more than one reasonable approach — present concrete options grounded in the files you found, with a recommended default and the trade-off.
+3. **Get the developer's reaction** before moving to the next hop. Use the `vscode_askQuestions` tool (interactive UI) when you need a decision — frame each question around a specific finding, offer concrete options via the `options` array, batch related questions (max 3-4 per call).
+4. **Keep questions on technical approach** — scope/requirements were settled in `/t2p-PLAN`.
 
-## Step 3 — Q&A with the user
+Early in the walkthrough, **state your Behavioral/Structural classification** and confirm it: e.g. _"This adds new validation rules, so I'll classify it Behavioral and capture Given/When/Then behaviors — agree?"_ Let the developer override.
 
-**Always run this step.** Code scans usually surface details the plan does not capture.
+For a **Behavioral** subtask, converge on the **behaviors** during the walkthrough — the happy path plus the key failure/boundary cases (`Given/When/Then`). Confirm the list is complete enough but not exhaustive. For a **Structural** subtask, there are no behaviors; focus the walkthrough on the approach, the contracts, and the risks of the refactor.
 
-First, present a brief chat summary:
+**Ambiguity escalation:** If findings show competing patterns or unclear ownership, resolve it in the walkthrough (ask 1-2 focused questions with options) before writing anything down. Any additional scanning should validate the chosen direction, not explore all branches.
 
-1. **Scan findings:** Key patterns, interfaces, and files discovered that are relevant to this subtask
-2. **Assumptions:** List the technical assumptions the spec will be built on (e.g., "Will extend `IOrderRepository` with a new method", "Will reuse existing `OrderModel`")
-3. **Issues:** Any conflicts between the plan and the actual codebase, design trade-offs with multiple valid approaches, missing components, or scope surprises
+Do not proceed to write the spec until the developer has walked through the design with you and the key forks are resolved (or explicitly delegated to you as stated assumptions).
 
-Then ask the user **using the `vscode_askQuestions` tool** (interactive UI, not plain-text questions):
+## Step 4 — Write the decision spec
 
-- Frame each question around a specific finding from the code scan
-- Provide concrete options grounded in what the codebase actually looks like (use the `options` array)
-- Keep questions on **technical approach** — scope/requirements were settled in `/t2p-PLAN`
-- Batch related questions (max 3-4 per call)
-- If no real issues are found, still confirm key assumptions with 1-2 questions
+Once the design has converged, capture it at `<spec_directory>/<ticket-id>/spec-<subtask-slug>.md`. Create the directory if needed.
 
-Incorporate all answers into the spec.
+Load the spec template from `t2p-spec-template.md` in the same folder as this prompt (load it now, not during scan/walkthrough). Use its structure and fill it with the decisions from the walkthrough:
 
-## Step 4 — Create the specification
+- **Goal, Approach & Rationale** — the design you converged on and _why_, including rejected alternatives that came up.
+- **Cross-subtask Contracts** — only what crosses a boundary; delete if self-contained.
+- **Behaviors** — include for Behavioral subtasks only (`Bn` = Given/When/Then). Delete the section entirely for Structural subtasks.
+- **Edge Cases & Risks** — the non-obvious ones the walkthrough surfaced.
+- **Touch Points** — a short (≤8 row) orientation map of files/layers for `/t2p-IMPLEMENT`, explicitly NOT an exhaustive change list.
+- **Migration / Deployment Notes** — only if applicable.
 
-Create the spec file at `<spec_directory>/<ticket-id>/spec-<subtask-slug>.md`. Create the directory if needed.
-
-Load the spec template from `t2p-spec-template.md` in the same folder as this prompt. Do not load it during scan/Q&A phases.
-
-Use that template structure exactly and fill it with subtask-specific content.
-
-**For subtasks with more than 6 Changes Required items**, write the spec in two batches to avoid exhausting context in a single generation:
-
-1. Write sections: Context → Dependencies → Existing Architecture → Changes Required → Data Flow → Edge Cases, then save the file.
-2. Pause and print: `"First half complete — writing test plan and implementation order..."`
-3. Continue with: Test Plan → Implementation Order → Checklist, then append to the file.
+**Keep it thin.** Do not reintroduce an exhaustive file-and-signature listing or method bodies. If you're tempted to write more than a page of mechanical detail, that detail belongs in `/t2p-IMPLEMENT`, not here.
 
 ## Step 5 — Validate and present
 
-After creating the spec:
+After writing the spec:
 
-- Verify all referenced file paths actually exist in the codebase
-- Flag any files mentioned in the spec that don't exist yet (these are new files to create)
-- Open the spec in the editor and as markdown preview
-- Briefly summarize: number of files to change, new files to create, number of test cases identified
-- Remind the user which subtask to spec next (per the implementation order in the plan)
+- Verify any referenced file paths actually exist; flag files that don't exist yet as new files to create.
+- Open the spec in the editor and as markdown preview.
+- Briefly summarize: classification (Behavioral/Structural), number of behaviors captured (if any), key contracts, and open risks.
+- Remind the user which subtask to spec next (per the implementation order in the plan).
 
 ## Step 6 — Self-reflection
 
