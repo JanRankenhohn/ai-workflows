@@ -1,21 +1,13 @@
 ---
+name: t2p-explore
 description: "Optional interactive code walkthrough of the current implementation. A hop-by-hop guided tour of the status quo — follows real data flow from entry point deeper into the system so the developer builds a deep mental model before grilling and planning. Chat-first; optional condensed LANDSCAPE.md at the end."
 argument-hint: "ticket-id (or an area/entry point to walk, e.g. 'PartController.CreatePart')"
-agent: "agent"
-tools:
-  [
-    "__JIRA_MCP__/*",
-    "read",
-    "search",
-    "vscode/askQuestions",
-    "edit/createFile",
-    "edit/editFiles",
-  ]
+disable-model-invocation: true
 ---
 
 # Code Exploration
 
-> **Workflow prompt.** Read `t2p-workflow.instructions.md` for pipeline context and configuration before proceeding.
+> **Workflow skill.** Read `../t2p/t2p-workflow.instructions.md` (relative to this skill's folder) for pipeline context and configuration before proceeding.
 
 An interactive, hop-by-hop walkthrough of **how the relevant code works today**. Within the pipeline it runs **after `/t2p-REFINE`** and the refinement meeting, and **before `/t2p-GRILL`** — building a deep mental model of the status quo that both sharpens the GRILL session and lets you judge how the change should be made later — but it also runs **standalone** on any code area or entry point, with no ticket, purely to onboard onto unfamiliar code. It reads the **current solution reality**, not the problem or the target design.
 
@@ -27,7 +19,7 @@ An interactive, hop-by-hop walkthrough of **how the relevant code works today**.
 
 Read `explore.persona_agent` from `t2p-config.yaml`:
 
-- **If it names an agent** (e.g. `codebase-guide`), load that agent's `.agent.md` — it is installed at user level in the same folder as these workflow prompts (search for `<persona_agent>.agent.md`) — and adopt its persona and mindset for the whole session. The persona is **not** shipped with the workflow; it is referenced by name so you can swap it for your own.
+- **If it names an agent** (e.g. `codebase-guide`), load that agent's `.agent.md` — it is installed separately at user level, not next to these skills (search for `<persona_agent>.agent.md`) — and adopt its persona and mindset for the whole session. The persona is **not** shipped with the workflow; it is referenced by name so you can swap it for your own.
 - **If it is `false` or unset**, proceed with the built-in stance: a senior engineer giving a teammate a whiteboard tour of an unfamiliar area — patient, concrete, hop-by-hop, read-only, never solutioning.
 
 Either way, apply these **walkthrough behaviors** throughout: progressive disclosure (one hop at a time), follow the data flow, calibrate depth to the developer, build the mental model explicitly, clickable links everywhere, focused excerpts, and a plain-language gloss for complex parts.
@@ -50,7 +42,7 @@ Scan discipline: search/grep freely to locate entry points and map the call chai
 
 ## Step 3 — Confirm the starting point
 
-Present the candidate entry points as a short pick-list and let the developer choose where to start — but always allow them to name their own starting point instead. Use the `askQuestions` tool with selectable options (the discovered entry points) plus a freeform escape hatch.
+Present the candidate entry points as a short pick-list and let the developer choose where to start — but always allow them to name their own starting point instead. Use your ask-questions tool with selectable options (the discovered entry points) plus a freeform escape hatch.
 
 - If the developer named a concrete entry point in the input, start there directly and skip the pick-list.
 - If the flow has an obvious single entry point, propose it and confirm in one question.

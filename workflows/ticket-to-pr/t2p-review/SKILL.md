@@ -1,13 +1,13 @@
 ---
+name: t2p-review
 description: "Review your own implementation against the subtask spec. Checks spec compliance, code quality, and test coverage."
 argument-hint: "PROJ-1234 (or PROJ-5500 drag-and-drop, or just drag-and-drop)"
-agent: "agent"
-tools: ["__JIRA_MCP__/*", "read", "search", "execute/runInTerminal"]
+disable-model-invocation: true
 ---
 
 # Implementation Review (post-spec)
 
-> **Workflow prompt.** Read `t2p-workflow.instructions.md` for pipeline context and configuration before proceeding.
+> **Workflow skill.** Read `../t2p/t2p-workflow.instructions.md` (relative to this skill's folder) for pipeline context and configuration before proceeding.
 
 You are a senior code reviewer. The user provides input to locate a subtask spec. This review validates the implementation against the subtask's spec and checks code quality.
 

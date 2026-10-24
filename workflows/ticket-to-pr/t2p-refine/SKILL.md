@@ -1,21 +1,13 @@
 ---
+name: t2p-refine
 description: "Optional pre-refinement analysis. Interrogates a draft story for quality above the code level and produces a meeting-ready REFINEMENT.md of open questions, edge cases, architectural impact, and candidate directions. No live Q&A quiz — the document is the deliverable."
 argument-hint: "ticket-id (or paste ticket details)"
-agent: "agent"
-tools:
-  [
-    "__JIRA_MCP__/*",
-    "read",
-    "search",
-    "edit/createFile",
-    "edit/editFiles",
-    "vscode/askQuestions",
-  ]
+disable-model-invocation: true
 ---
 
 # Story Refinement
 
-> **Workflow prompt.** Read `t2p-workflow.instructions.md` for pipeline context and configuration before proceeding.
+> **Workflow skill.** Read `../t2p/t2p-workflow.instructions.md` (relative to this skill's folder) for pipeline context and configuration before proceeding.
 
 Pre-refinement analysis for a story that is **not yet ready for development**. This stage runs **before `/t2p-EXPLORE`** — while the story is still fuzzy — to prepare a document that a team can work through in a refinement meeting. It reasons **above the code**: consistency, completeness, ambiguity, edge cases, architecture, and ecosystem dependencies.
 
@@ -27,7 +19,7 @@ Pre-refinement analysis for a story that is **not yet ready for development**. T
 
 Read `refinement.persona_agent` from `t2p-config.yaml`:
 
-- **If it names an agent** (e.g. `refinement-analyst`), load that agent's `.agent.md` — it is installed at user level in the same folder as these workflow prompts (search for `<persona_agent>.agent.md`) — and adopt its persona and mindset for the whole session. The persona is **not** shipped with the workflow; it is referenced by name so you can swap it for your own.
+- **If it names an agent** (e.g. `refinement-analyst`), load that agent's `.agent.md` — it is installed separately at user level, not next to these skills (search for `<persona_agent>.agent.md`) — and adopt its persona and mindset for the whole session. The persona is **not** shipped with the workflow; it is referenced by name so you can swap it for your own.
 - **If it is `false` or unset**, proceed with the built-in analyst stance: a Business Analyst + Software Architect + critical-thinking sparring partner who reasons above the code, challenges assumptions, thinks in edge cases, and never writes code or mutates the ticket.
 
 Either way, apply these **analysis lenses** throughout: consistency, validity, meaningfulness, completeness, unambiguity, edge cases & failure modes, architecture & impact, and ecosystem & dependencies.
@@ -43,9 +35,11 @@ Resolve the ticket through the local snapshot, following the **ticket context re
 
 **CONTEXT.md:** REFINE normally runs before GRILL, so `<spec_directory>/<ticket-id>/CONTEXT.md` usually won't exist. If it does (a re-run, or GRILL ran first), read it and treat its terms as binding vocabulary.
 
+**LANDSCAPE.md:** REFINE normally runs before EXPLORE, so `<spec_directory>/<ticket-id>/LANDSCAPE.md` usually won't exist. If it does (EXPLORE ran first, or an out-of-order run), read it as the **status-quo code map** and lean on its flow map, key hops, and gotchas instead of re-deriving the architecture scan in Step 3. It describes the **current** implementation, not the target design.
+
 ## Step 2 — Light context intake (brief, optional)
 
-Before analysis, ask **one small batch** (max 3–4) of broad, high-level questions **using the `vscode_askQuestions` tool** to steer the analysis. Keep them answerable and skippable — this is not the refinement itself. Focus on things the developer plausibly knows:
+Before analysis, ask **one small batch** (max 3–4) of broad, high-level questions **using your ask-questions tool** to steer the analysis. Keep them answerable and skippable — this is not the refinement itself. Focus on things the developer plausibly knows:
 
 - **Meeting goal / scope** — what does this refinement need to decide or unblock?
 - **Ecosystem** — which external systems, teams, or processes does this story likely touch?
@@ -57,7 +51,7 @@ If the user skips a question, do **not** block — record the gap as an open que
 
 Orient yourself at a **systems level**, not implementation level. Search the codebase for the story's key domain terms (entities, services, endpoints, config keys) to understand which components and boundaries are in play and how the story ripples through them.
 
-Scan discipline: search/grep freely; read only what's needed to understand structure and boundaries. Prefer grep-first and read files in **line ranges** rather than whole. Budget **up to ~10 full file reads** — and when the story builds on a substantial existing implementation (e.g. a cloned/sibling ticket already shipped much of the code), read as many as you genuinely need to map the status quo, staying grep-first to keep it efficient. This scan is for **architectural fit and blast radius** — not terminology (that's `/t2p-GRILL`), not a file-level change list (that's `/t2p-PLAN`), and not implementation detail (that's `/t2p-SPEC`).
+Scan discipline: search/grep freely; read only what's needed to understand structure and boundaries. Prefer grep-first and read files in **line ranges** rather than whole. Budget **up to ~10 full file reads** — and when the story builds on a substantial existing implementation (e.g. a cloned/sibling ticket already shipped much of the code), read as many as you genuinely need to map the status quo, staying grep-first to keep it efficient. **If a `LANDSCAPE.md` already exists (see Step 1), start from it and only scan to fill gaps or verify — don't re-derive the whole map.** This scan is for **architectural fit and blast radius** — not terminology (that's `/t2p-GRILL`), not a file-level change list (that's `/t2p-PLAN`), and not implementation detail (that's `/t2p-SPEC`).
 
 If Confluence/architecture docs are available and relevant, consult them for ecosystem context.
 

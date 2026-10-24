@@ -1,21 +1,13 @@
 ---
+name: t2p-jira
 description: "Fetch a Jira ticket (plus parent/epic, subtasks, and linked issues) and persist it as a local ISSUE.md snapshot in the ticket's spec folder, so later stages reuse it instead of re-fetching. Run proactively to create or refresh the snapshot."
 argument-hint: "ticket-id"
-agent: "agent"
-tools:
-  [
-    "__JIRA_MCP__/*",
-    "read",
-    "search",
-    "edit/createFile",
-    "edit/editFiles",
-    "vscode/askQuestions",
-  ]
+disable-model-invocation: true
 ---
 
 # Fetch & Persist Ticket (ISSUE.md)
 
-> **Workflow prompt.** Read `t2p-workflow.instructions.md` for pipeline context and configuration before proceeding.
+> **Workflow skill.** Read `../t2p/t2p-workflow.instructions.md` (relative to this skill's folder) for pipeline context and configuration before proceeding.
 
 Fetches a Jira ticket and its surrounding context **once** and persists it as `<spec_directory>/<ticket-id>/ISSUE.md`, so `/t2p-REFINE`, `/t2p-EXPLORE`, `/t2p-GRILL`, and `/t2p-PLAN` reuse the snapshot instead of re-fetching. Those stages invoke this procedure automatically when `ISSUE.md` is missing; run it directly to **create or refresh** the snapshot.
 
@@ -33,7 +25,7 @@ Read `<spec_directory>/<ticket-id>/ISSUE.md` if it exists.
 
 ## Step 3 — Fetch ticket context
 
-If Jira MCP is configured (`t2p-config.yaml` → `mcp_servers.jira.enabled: true`), fetch all of the following:
+If Jira MCP is configured (`t2p-config.yaml` → `mcp_servers.jira.enabled: true`), use the tools of the MCP server named in `mcp_servers.jira.name` to fetch all of the following:
 
 - **Main ticket** (`<ticket-id>`): `summary`, `status`, `description`, `issuetype`, `priority`, `assignee`, `labels`, `parent`, and acceptance criteria (from the description or a dedicated field if present).
 - **Parent / epic** — if the main ticket has a `parent` (or epic link), fetch it (`summary`, `status`, `description`, `issuetype`) to capture the broader goal the story serves.
@@ -44,7 +36,7 @@ If a fetch for related items returns nothing, record that section as empty — d
 
 **JQL quoting:** Always quote issue key values in JQL (e.g., `parent = "PROJ-123"`, not `parent = PROJ-123`). Project keys containing underscores or other special characters break unquoted JQL parsing.
 
-**If Jira is unavailable or disabled:** ask the user (using the `vscode_askQuestions` tool) to paste the ticket details — at minimum title, description, and acceptance criteria; optionally subtasks, parent goal, and linked issues. Persist whatever the user provides. Do not block on missing related items.
+**If Jira is unavailable or disabled:** ask the user (using your ask-questions tool) to paste the ticket details — at minimum title, description, and acceptance criteria; optionally subtasks, parent goal, and linked issues. Persist whatever the user provides. Do not block on missing related items.
 
 ## Step 4 — Write ISSUE.md
 

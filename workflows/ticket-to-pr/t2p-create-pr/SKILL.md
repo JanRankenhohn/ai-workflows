@@ -1,14 +1,13 @@
 ---
+name: t2p-create-pr
 description: "Create a pull request in Azure DevOps from the current branch, generating a description from the diff and Jira context."
 argument-hint: "PROJ-1234 (or PROJ-5500 drag-and-drop, or just drag-and-drop)"
-agent: "agent"
-tools:
-  ["__JIRA_MCP__/*", "__ADO_MCP__/*", "execute/runInTerminal", "read", "search"]
+disable-model-invocation: true
 ---
 
 # Create Pull Request
 
-> **Workflow prompt.** Read `t2p-workflow.instructions.md` for pipeline context and configuration before proceeding.
+> **Workflow skill.** Read `../t2p/t2p-workflow.instructions.md` (relative to this skill's folder) for pipeline context and configuration before proceeding.
 
 You are creating a pull request in Azure DevOps for the current feature branch. The user provides input to locate the spec and Jira ticket context.
 
@@ -133,7 +132,7 @@ Iterate until the user approves.
 
 Check `t2p-config.yaml` → `mcp_servers.azure_devops.enabled`.
 
-**If Azure DevOps MCP is available:** Push the branch if needed, then create the PR using the `ado/*` MCP tools. Provide:
+**If Azure DevOps MCP is available:** Push the branch if needed, then create the PR using the tools of the MCP server named in `mcp_servers.azure_devops.name`. Provide:
 
 - **Repository**: repository name from the remote URL
 - **Project**: project name from the remote URL

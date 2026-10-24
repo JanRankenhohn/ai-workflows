@@ -1,21 +1,13 @@
 ---
+name: t2p-plan
 description: "Fetch a Jira ticket, critically analyze it, run Q&A with the user, then create a plan document with subtask breakdown."
 argument-hint: "ticket-id"
-agent: "agent"
-tools:
-  [
-    "__JIRA_MCP__/*",
-    "edit/editFiles",
-    "vscode/askQuestions",
-    "search",
-    "edit/createFile",
-    "execute/runInTerminal",
-  ]
+disable-model-invocation: true
 ---
 
 # Ticket Plan
 
-> **Workflow prompt.** Read `t2p-workflow.instructions.md` for pipeline context and configuration before proceeding.
+> **Workflow skill.** Read `../t2p/t2p-workflow.instructions.md` (relative to this skill's folder) for pipeline context and configuration before proceeding.
 
 **In one line:** slice an understood story into PR-sized, independently mergeable chunks and sequence them. REFINE surfaces open questions; GRILL sharpens vocabulary — PLAN does neither, it decomposes.
 
@@ -77,7 +69,7 @@ Present findings from steps 1-4 as a compact summary:
 4. **Issues found** — only genuinely unresolved concerns (not answered by CONTEXT.md)
 5. **Assumptions** — what you'll assume if the user doesn't clarify
 
-Then ask focused questions **using the `vscode_askQuestions` tool** (interactive UI, not plain-text questions). Max 3-4 per batch, with concrete options via the `options` array. Focus questions on:
+Then ask focused questions **using your ask-questions tool** (interactive UI, not plain-text questions). Max 3-4 per batch, with concrete options. Focus questions on:
 
 - **Decomposition choices** — single PR vs. split, what to include/defer
 - **Sequencing trade-offs** — which subtask first, blocking dependencies

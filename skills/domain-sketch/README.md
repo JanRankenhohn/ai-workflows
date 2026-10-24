@@ -40,9 +40,9 @@ Not for: well-understood domains, or work that already has a concrete ticket —
 Installs to your user skills folder so it's available in every project:
 
 ```bash
-../../install-skills.sh          # from this folder
-# or from repo root:
-./install-skills.sh
+# from repo root (installs all skills, including this one):
+./install.sh        # macOS / Linux
+.\install.ps1       # Windows
 ```
 
 The artifact it produces (`DOMAIN-SKETCH.md`) is saved wherever your notes or specs live — the session asks if it's unclear.

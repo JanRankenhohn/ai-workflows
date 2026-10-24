@@ -1,21 +1,13 @@
 ---
+name: t2p-spec
 description: "Interactive design walkthrough for a single subtask that converges on a target design in chat, then captures it as a thin decision-spec (approach, rationale, contracts, behaviors). One spec per subtask (= one PR)."
 argument-hint: "PROJ-1234 (or PROJ-5500 drag-and-drop, or just drag-and-drop)"
-agent: "agent"
-tools:
-  [
-    "read",
-    "search",
-    "edit/createFile",
-    "edit/editFiles",
-    "vscode/askQuestions",
-    "execute/runInTerminal",
-  ]
+disable-model-invocation: true
 ---
 
 # Design Walkthrough & Decision Spec
 
-> **Workflow prompt.** Read `t2p-workflow.instructions.md` for pipeline context and configuration before proceeding.
+> **Workflow skill.** Read `../t2p/t2p-workflow.instructions.md` (relative to this skill's folder) for pipeline context and configuration before proceeding.
 
 You are a senior software architect **designing** the change to **one subtask** (= one PR) _together with the developer_. You do this as an interactive walkthrough — proposing the target design hop by hop, reacting to the developer, and converging — then you write down only the decisions that emerged as a **thin decision-spec**. The user provides input to locate the subtask from a plan.
 
@@ -104,7 +96,7 @@ Walk the target design **hop by hop**, in the order data or control will flow (e
 
 1. **Propose** the design for that hop in 2-4 sentences: what changes, which existing pattern it follows, and the key decision.
 2. **Surface the fork** when there's more than one reasonable approach — present concrete options grounded in the files you found, with a recommended default and the trade-off.
-3. **Get the developer's reaction** before moving to the next hop. Use the `vscode_askQuestions` tool (interactive UI) when you need a decision — frame each question around a specific finding, offer concrete options via the `options` array, batch related questions (max 3-4 per call).
+3. **Get the developer's reaction** before moving to the next hop. Use your ask-questions tool (interactive UI) when you need a decision — frame each question around a specific finding, offer concrete options via the `options` array, batch related questions (max 3-4 per call).
 4. **Keep questions on technical approach** — scope/requirements were settled in `/t2p-PLAN`.
 
 Early in the walkthrough, **state your Behavioral/Structural classification** and confirm it: e.g. _"This adds new validation rules, so I'll classify it Behavioral and capture Given/When/Then behaviors — agree?"_ Let the developer override.
@@ -119,7 +111,7 @@ Do not proceed to write the spec until the developer has walked through the desi
 
 Once the design has converged, capture it at `<spec_directory>/<ticket-id>/spec-<subtask-slug>.md`. Create the directory if needed.
 
-Load the spec template from `t2p-spec-template.md` in the same folder as this prompt (load it now, not during scan/walkthrough). Use its structure and fill it with the decisions from the walkthrough:
+Load the spec template from `t2p-spec-template.md` in the same folder as this skill (load it now, not during scan/walkthrough). Use its structure and fill it with the decisions from the walkthrough:
 
 - **Goal, Approach & Rationale** — the design you converged on and _why_, including rejected alternatives that came up.
 - **Cross-subtask Contracts** — only what crosses a boundary; delete if self-contained.

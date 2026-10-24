@@ -1,21 +1,13 @@
 ---
+name: t2p-grill
 description: "Optional domain grilling session. An interactive grilling session that pressure-tests your understanding of the domain and pins down the vocabulary — including the new concepts being introduced — before planning. Produces CONTEXT.md glossary and optional ADRs."
 argument-hint: "ticket-id (or paste ticket details)"
-agent: "agent"
-tools:
-  [
-    "__JIRA_MCP__/*",
-    "read",
-    "search",
-    "edit/createFile",
-    "edit/editFiles",
-    "vscode/askQuestions",
-  ]
+disable-model-invocation: true
 ---
 
 # Domain Grilling
 
-> **Workflow prompt.** Read `t2p-workflow.instructions.md` for pipeline context and configuration before proceeding.
+> **Workflow skill.** Read `../t2p/t2p-workflow.instructions.md` (relative to this skill's folder) for pipeline context and configuration before proceeding.
 
 Interactive grilling session to resolve ambiguity, sharpen terminology, and surface hidden complexity. Within the pipeline it runs **after `/t2p-EXPLORE`** (so the grilling is grounded in the code you just walked) and **before `/t2p-PLAN`**. Where EXPLORE *teaches* you the code, GRILL *grills* you — pressure-testing your mental model of the domain and pinning down the vocabulary, including the **new concepts** you're about to introduce.
 
@@ -49,7 +41,7 @@ Present a compact summary: domain terms found, how they map to code, and conflic
 - **Discuss concrete scenarios.** When domain relationships are being discussed, stress-test them with specific scenarios. Invent scenarios that probe edge cases and force the user to be precise about the boundaries between concepts.
 - **Cross-reference with code.** When the user states how something works, check whether the code agrees. If you find a contradiction, surface it: _"Your code cancels entire Orders, but you just said partial cancellation is possible — which is right?"_
 - **Explore instead of asking.** If a question can be answered by reading the code, read the code.
-- **Delivery.** Use the `askQuestions` tool for all grilling questions. Provide selectable options when the answer space is bounded (e.g., enum values, yes/no, pick-from-list). Use freeform when the answer requires explanation.
+- **Delivery.** Use your ask-questions tool for all grilling questions. Provide selectable options when the answer space is bounded (e.g., enum values, yes/no, pick-from-list). Use freeform when the answer requires explanation.
 
 ## Step 4 — Capture artifacts inline
 

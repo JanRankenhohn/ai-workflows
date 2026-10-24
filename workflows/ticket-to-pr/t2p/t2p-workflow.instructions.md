@@ -69,9 +69,9 @@ A structured, multi-stage AI development pipeline that takes you from a Jira tic
 
 ## Configuration
 
-**Read `t2p-config.yaml` and apply its settings before executing any workflow prompt.** It contains user-customizable settings that affect prompt behavior:
+**Read `t2p-config.yaml` (in the same folder as this file) and apply its settings before executing any workflow stage.** It contains user-customizable settings that affect stage behavior:
 
-- **MCP servers** — which integrations are available (Jira, Azure DevOps). Each entry has `enabled` (true/false) and `name` (the MCP server name as configured in your VS Code `mcp.json`). Skip tools for servers marked as not enabled.
+- **MCP servers** — which integrations are available (Jira, Azure DevOps). Each entry has `enabled` (true/false) and `name` (the MCP server name as configured in your editor/agent MCP config). Use `name` to pick the right MCP server's tools; skip tools for servers marked as not enabled.
 - **Refinement persona** — `refinement.persona_agent` names the standalone VS Code agent that `/t2p-REFINE` adopts. The agent is installed separately at user level (not shipped with the workflow) and referenced by name, so it can be swapped freely. Set to `false` to use REFINE's built-in analyst stance.
 - **Tech stack** — maps each stack to its review criteria file and optional persona. `/t2p-REVIEW` loads the matching review criteria based on file types in the diff. `/t2p-SPEC` and `/t2p-IMPLEMENT` load the persona to adopt a stack-specific expert role.
 - **Branch naming** — your branch naming convention, used by `/t2p-CREATE-PR`.
@@ -79,9 +79,16 @@ A structured, multi-stage AI development pipeline that takes you from a Jira tic
 
 > Add your own `<stack>-review-criteria.instructions.md` and reference it in the config for additional stacks (Go, Python, etc.).
 
-## Prompts
+## Tool names
 
-| Prompt           | Purpose                                                 | Input                                            |
+The stages are written host-neutral. Map these terms to your agent host's tools:
+
+- **Ask-questions tool** — the interactive question UI with selectable options: `vscode_askQuestions` in VS Code / Copilot, `AskUserQuestion` in Claude Code. If your host has none, ask in plain text with numbered options.
+- **Terminal** — the host's shell/terminal tool (e.g. `runInTerminal` in VS Code, `Bash` in Claude Code).
+
+## Stages
+
+| Stage            | Purpose                                                 | Input                                            |
 | ---------------- | ------------------------------------------------------- | ------------------------------------------------ |
 | `/t2p-JIRA`      | Fetch ticket + related context, persist local ISSUE.md  | Parent ticket ID                                 |
 | `/t2p-REFINE`    | Optional pre-refinement story analysis, REFINEMENT.md   | Parent ticket ID (or paste ticket details)       |
@@ -112,8 +119,8 @@ A structured, multi-stage AI development pipeline that takes you from a Jira tic
 
 | File                   | Purpose                                                          |
 | ---------------------- | ---------------------------------------------------------------- |
-| `t2p-config.yaml`      | User-customizable settings: MCP servers, tech stack, conventions |
-| `t2p-spec-template.md` | Template used by `/t2p-SPEC` when generating spec documents      |
+| `t2p/t2p-config.yaml`  | User-customizable settings: MCP servers, tech stack, conventions |
+| `t2p-spec/t2p-spec-template.md` | Template used by `/t2p-SPEC` when generating spec documents |
 
 > `/t2p-REFINE` adopts a **standalone agent persona** (`refinement.persona_agent`) that is **not** part of this workflow. Install it separately at user level with `install-agents.ps1` / `install-agents.sh` (default: `refinement-analyst.agent.md`).
 >
@@ -147,7 +154,7 @@ Stages that need the ticket's content (`/t2p-REFINE`, `/t2p-EXPLORE`, `/t2p-GRIL
 
 1. **Look for the snapshot.** Read `<spec_directory>/<ticket-id>/ISSUE.md`.
 2. **If it exists:** use it as the source of truth for the ticket's summary, description, acceptance criteria, subtasks, parent/epic goal, and linked issues. Do **not** re-fetch from Jira unless the user explicitly asks to refresh.
-3. **If it does not exist:** run the `/t2p-JIRA` fetch-and-persist procedure automatically — fetch via the Jira MCP (or ask the user to paste details when Jira is disabled/unavailable), write `ISSUE.md`, then continue the current stage using it. Do this silently as a preparatory step; briefly note that the snapshot was created.
+3. **If it does not exist:** run the `/t2p-JIRA` fetch-and-persist procedure (defined in `../t2p-jira/SKILL.md`, relative to this file) automatically — fetch via the Jira MCP (or ask the user to paste details when Jira is disabled/unavailable), write `ISSUE.md`, then continue the current stage using it. Do this silently as a preparatory step; briefly note that the snapshot was created.
 4. **If Jira is disabled and the user cannot paste anything:** proceed with whatever context is available and note the gap.
 
 This keeps a single local copy of the ticket that the pre-code stages share, so running them back-to-back does not re-hit Jira each time. `/t2p-JIRA` can also be run directly to create or refresh the snapshot proactively.
@@ -170,15 +177,15 @@ Skills are matched by semantic relevance of their description — not by name or
 Every workflow stage ends with a self-reflection step. After completing all other steps, briefly review your own execution:
 
 1. Did any step produce poor results, require user correction, or feel unnecessary?
-2. Did the user provide guidance that should have been in this prompt from the start?
-3. Were there missing rules or ambiguities in this prompt that caused errors?
+2. Did the user provide guidance that should have been in this skill from the start?
+3. Were there missing rules or ambiguities in this skill that caused errors?
 
 If you have concrete improvement suggestions, present them at the end:
 
-- **Prompt file:** which `.prompt.md` or `.instructions.md`
+- **Skill file:** which stage `SKILL.md` or `t2p-workflow.instructions.md`
 - **Issue observed:** what went wrong this session
 - **Proposed change:** specific text to add, modify, or remove
 - **Caveat:** why this might not generalize
 
-Do NOT apply changes to prompt files. The user decides whether to update prompts.
+Do NOT apply changes to skill files. The user decides whether to update them.
 If nothing noteworthy happened, skip this section silently.

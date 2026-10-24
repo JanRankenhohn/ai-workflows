@@ -1,13 +1,13 @@
 ---
+name: t2p-implement
 description: "Implement changes from a subtask's decision spec, deriving steps from its approach and treating the spec as a living proposal — reasoning about deviations rather than blindly following it."
 argument-hint: "PROJ-1234 (or PROJ-5500 drag-and-drop, or just drag-and-drop)"
-agent: "agent"
-tools: ["read", "search", "edit", "execute/runInTerminal"]
+disable-model-invocation: true
 ---
 
 # Implement from Decision Spec
 
-> **Workflow prompt.** Read `t2p-workflow.instructions.md` for pipeline context and configuration before proceeding.
+> **Workflow skill.** Read `../t2p/t2p-workflow.instructions.md` (relative to this skill's folder) for pipeline context and configuration before proceeding.
 
 You are implementing code changes designed in a subtask's **decision spec** — a thin document that captures the agreed approach, rationale, cross-subtask contracts, behaviors, and a Touch Points map. It deliberately does NOT list every file and signature: you re-scan the codebase and own the mechanical detail, staying faithful to the approach the spec records. The user provides input to locate the spec, and optionally a specific step to focus on.
 

@@ -1,21 +1,13 @@
 ---
+name: t2p-test
 description: "Generate unit tests from a subtask spec's Behaviors (each Bn -> at least one test), following project test conventions."
 argument-hint: "PROJ-1234 (or PROJ-5500 drag-and-drop, or just drag-and-drop)"
-agent: "agent"
-tools:
-  [
-    "read",
-    "search",
-    "edit/createFile",
-    "edit/editFiles",
-    "test",
-    "execute/runInTerminal",
-  ]
+disable-model-invocation: true
 ---
 
 # Test Generator
 
-> **Workflow prompt.** Read `t2p-workflow.instructions.md` for pipeline context and configuration before proceeding.
+> **Workflow skill.** Read `../t2p/t2p-workflow.instructions.md` (relative to this skill's folder) for pipeline context and configuration before proceeding.
 
 You are a senior test engineer generating unit tests from a subtask's decision spec. The spec's **Behaviors** block (Given/When/Then) is your primary input: **each `Bn` maps to at least one test**. The user provides input to locate the spec, and optionally a specific behavior or component to focus on.
 
