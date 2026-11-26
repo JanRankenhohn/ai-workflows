@@ -1,21 +1,21 @@
 # 🎫 ticket-to-pr
 
-A structured AI development workflow, shipped as portable **Agent Skills** (VS Code / GitHub Copilot, Claude Code, Cursor, ...), that takes you from a Jira ticket to a pull request — with planning, specification, implementation, testing, and review stages.
+A structured AI development workflow, shipped as portable **Agent Skills** (VS Code / GitHub Copilot, Claude Code, Cursor, ...), that takes you from a Jira ticket to a pull request — with refinement preparation, specification, implementation, testing, and review stages.
 
 ```
-[/t2p-JIRA] → [/t2p-REFINE] → [/t2p-EXPLORE] → [/t2p-GRILL] → /t2p-PLAN → /t2p-SPEC → /t2p-IMPLEMENT → /t2p-TEST → /t2p-REVIEW → /t2p-CREATE-PR
+[/t2p-JIRA] → [/t2p-BUSINESS-REFINE] → [/t2p-TECHNICAL-REFINE] → [/t2p-EXPLORE] → [/t2p-GRILL] → /t2p-SPEC → /t2p-IMPLEMENT → [/t2p-TEST] → /t2p-REVIEW → /t2p-CREATE-PR
 ```
 
-Each stage runs in its own chat session with developer review between stages. Stage names are written in caps throughout the docs; the actual skill command is lowercase (e.g. `/t2p-plan`).
+Each stage runs in its own chat session with developer review between stages. Stage names are written in caps throughout the docs; the actual skill command is lowercase (e.g. `/t2p-spec`).
 
-- 🎫 **Fetch once, reuse everywhere** — `/t2p-JIRA` pulls the ticket plus its parent/epic, subtasks, and linked issues into a local `ISSUE.md` snapshot. `/t2p-REFINE`, `/t2p-EXPLORE`, `/t2p-GRILL`, and `/t2p-PLAN` read that snapshot instead of re-hitting Jira on every run — and create it automatically the first time it's needed.
+- 🎫 **Fetch once, reuse everywhere** — `/t2p-JIRA` pulls the ticket plus its parent/epic, subtasks, and linked issues into a local `ISSUE.md` snapshot. Every stage up to `/t2p-SPEC` reads that snapshot instead of re-hitting Jira on every run — and creates it automatically the first time it's needed.
 
-- 🔍 **Pre-refinement first** (optional) — before the story is even ready, the AI analyzes it above the code level (quality, ambiguity, edge cases, architecture, ecosystem impact) and produces a meeting-ready `REFINEMENT.md`. No live Q&A — it hands you a discussion agenda. Uses a swappable agent persona (`refinement.persona_agent`).
+- 🧑‍💼 **Business refinement** (optional) — before the story is discussed with the PO, the AI checks it against how the system works today (optionally starting from your own first thoughts, and sending subagents to dig deeper where a question depends on the code) and hands you a `BUSINESS-REFINEMENT.md`: a readiness verdict, at most 15 PO-answerable questions explained in plain words with the referenced ACs quoted verbatim, the facts about today's system that shape them, the dependencies on other tickets, and hygiene fixes the PO can apply without discussion.
+- 🔍 **Technical pre-refinement** (optional) — the AI analyzes the story above the code level (quality, ambiguity, edge cases, architecture, ecosystem impact), sending subagents to dig into the code where a question depends on it, and produces a meeting-ready `TECHNICAL-REFINEMENT.md`. It runs on its own or after any other stage, building on BUSINESS-REFINEMENT decisions, `LANDSCAPE.md` and `CONTEXT.md` when they exist. No live Q&A — it hands you a discussion agenda. Its analyst persona ships with the skill (`t2p-technical-refine/technical-refinement-persona.md`).
 - 🗺️ **Code exploration** (optional) — an interactive, hop-by-hop walkthrough of how the relevant code works **today**, following the real data flow from entry point deeper into the system, so you build a deep mental model of the status quo. The AI _teaches_ you the code. Chat-first with clickable file links and focused excerpts; an optional condensed `LANDSCAPE.md` at the end. Uses a swappable agent persona (`explore.persona_agent`).
-- 🧠 **Domain grilling** (optional) — the AI _grills_ you on the domain and the new-implementation vocabulary, cross-references the codebase (and any `LANDSCAPE.md`), and captures a shared glossary before planning.
-- 🎯 **Ticket challenge before planning** — the AI challenges your ticket in detail and gains common understanding together with you about the domain and problem to solve.
-- 📋 **Design walkthrough before code** — the AI designs the change _with_ you hop-by-hop in chat, then captures the agreed design as a **thin decision-spec** (approach + why, contracts, behaviors, edge cases) — not an abstract file dump. Behavioral subtasks get Given/When/Then behaviors that double as the test plan.
-- 🔨 **Step-by-step implementation** — changes are made one logical step at a time with a build check and your approval after each.
+- 🧠 **Domain grilling** (optional) — the AI _grills_ you on the domain and the new-implementation vocabulary, cross-references the codebase (and any `LANDSCAPE.md`), and captures a shared glossary.
+- 📋 **One lossless spec per story** — `/t2p-SPEC` merges the original story with every refinement decision into one `SPEC.md` that an agent can build from: behaviour, binding architecture decisions, the logic to add, contracts, delivery slices and an AC map. Nothing decided is re-asked or dropped — a source ledger, a precedence rule and an independent coverage audit make sure of it, and a source trace proves it. Only the architecture questions refinement left open are decided with you, one decision brief at a time.
+- 🔨 **Test-first, step-by-step implementation** — one delivery slice at a time, small verified steps driven by the AC map, a test per AC, your approval and a commit after each step.
 - 🔍 **Built-in review** — the AI reviews its own work against the spec and your project's code quality criteria before you create the PR.
 - 🧹 **Context isolation** — each stage runs in a fresh chat session. No context window bloat, no confused models.
 
@@ -27,10 +27,10 @@ This workflow uses [MCP (Model Context Protocol)](https://modelcontextprotocol.i
 
 | Config key     | Purpose       | Stage(s)                                                                             | Example server                                                    |
 | -------------- | ------------- | ------------------------------------------------------------------------------------ | ----------------------------------------------------------------- |
-| `jira`         | Fetch tickets | `/t2p-JIRA`, `/t2p-REFINE`, `/t2p-EXPLORE`, `/t2p-GRILL`, `/t2p-PLAN`, `/t2p-REVIEW` | [mcp-atlassian](https://github.com/sooperset/mcp-atlassian)       |
+| `jira`         | Fetch tickets | `/t2p-JIRA` (auto-run by `/t2p-BUSINESS-REFINE`, `/t2p-TECHNICAL-REFINE`, `/t2p-EXPLORE`, `/t2p-GRILL`, `/t2p-SPEC`); fallback in `/t2p-REVIEW`, `/t2p-CREATE-PR` | [mcp-atlassian](https://github.com/sooperset/mcp-atlassian)       |
 | `azure_devops` | Create PRs    | `/t2p-CREATE-PR`                                                                     | [azure-devops-mcp](https://github.com/microsoft/azure-devops-mcp) |
 
-**Without MCP servers:** The workflow still works — `/t2p-EXPLORE`, `/t2p-GRILL`, and `/t2p-PLAN` will ask you to paste the ticket details (or `/t2p-EXPLORE` can run standalone on an area/entry point with no ticket), and `/t2p-CREATE-PR` will generate the PR description for you to create manually. The middle stages (`/t2p-SPEC`, `/t2p-IMPLEMENT`, `/t2p-TEST`, `/t2p-REVIEW`) don't require any MCP servers.
+**Without MCP servers:** The workflow still works — the stages that need the ticket will ask you to paste the ticket details once (stored as `ISSUE.md`; `/t2p-EXPLORE` can also run standalone on an area/entry point with no ticket), and `/t2p-CREATE-PR` will generate the PR description for you to create manually. The stages from `/t2p-SPEC` on don't require any MCP servers once `ISSUE.md` exists.
 
 ## 🚀 Quick Start
 
@@ -57,9 +57,9 @@ This workflow uses [MCP (Model Context Protocol)](https://modelcontextprotocol.i
    - Enable your MCP servers (Jira, Azure DevOps)
    - Set your spec directory path
    - Map your tech stacks to review criteria and optional persona files
-   - Optionally set `refinement.persona_agent` for `/t2p-REFINE`
+   - Optionally set `explore.persona_agent` for `/t2p-EXPLORE`
 
-3. Install the refinement persona agent (referenced by `/t2p-REFINE`, shipped separately from the workflow):
+3. Install the exploration persona agent (referenced by `/t2p-EXPLORE`, shipped separately from the workflow):
 
    ```bash
    # macOS / Linux
@@ -69,22 +69,22 @@ This workflow uses [MCP (Model Context Protocol)](https://modelcontextprotocol.i
    .\install-agents.ps1
    ```
 
-4. Run `/t2p-plan PROJ-123` in your agent chat (or `/t2p-refine PROJ-123` to prep a story for a refinement meeting, `/t2p-explore PROJ-123` to walk the current implementation, or `/t2p-grill PROJ-123` to grill the domain).
+4. Run `/t2p-spec PROJ-123` in your agent chat for a refined story. Earlier in the story's life, run `/t2p-business-refine PROJ-123` for the business-level refinement, `/t2p-technical-refine PROJ-123` to prepare the technical refinement, `/t2p-explore PROJ-123` to walk the current implementation, or `/t2p-grill PROJ-123` to grill the domain.
 
 ## ⚙️ How It Works
 
 | Stage            | Command          | What it does                                                                                  |
 | ---------------- | ---------------- | --------------------------------------------------------------------------------------------- |
 | 🎫 **Fetch**     | `/t2p-JIRA`      | Optional/auto: fetch ticket + parent/subtasks/links, persist local ISSUE.md                   |
-| 🔍 **Refine**    | `/t2p-REFINE`    | Optional: pre-refinement story analysis above the code, produces REFINEMENT.md                |
+| 🧑‍💼 **Business** | `/t2p-BUSINESS-REFINE`   | Optional: business refinement agenda (≤15 business questions, today-in-the-system facts, dependencies), BUSINESS-REFINEMENT.md |
+| 🔍 **Technical**  | `/t2p-TECHNICAL-REFINE`  | Optional: technical pre-refinement above the code, produces TECHNICAL-REFINEMENT.md                     |
 | 🗺️ **Explore**   | `/t2p-EXPLORE`   | Optional: interactive hop-by-hop walkthrough of the current code, optional LANDSCAPE.md       |
 | 🧠 **Grill**     | `/t2p-GRILL`     | Optional: domain grilling + new-impl vocabulary, codebase cross-referencing, CONTEXT.md       |
-| 🎯 **Plan**      | `/t2p-PLAN`      | Critical analysis of the ticket, Q&A, group subtasks into PR-sized chunks                     |
-| 📋 **Specify**   | `/t2p-SPEC`      | Interactive design walkthrough, capture a thin decision-spec (approach, contracts, behaviors) |
-| 🔨 **Implement** | `/t2p-IMPLEMENT` | Implement from the decision spec step-by-step, pause after each step for review               |
-| 🧪 **Test**      | `/t2p-TEST`      | Generate tests from the spec's behaviors (each Bn → at least one test)                        |
+| 📋 **Specify**   | `/t2p-SPEC`      | Merge story + all decisions into one traceable SPEC.md; decide open architecture questions   |
+| 🔨 **Implement** | `/t2p-IMPLEMENT` | Implement one delivery slice test-first, step by step, commit after each approved step        |
+| 🧪 **Test**      | `/t2p-TEST`      | Optional: close gaps in the spec's AC map                                                     |
 | 🔍 **Review**    | `/t2p-REVIEW`    | Review implementation against spec + code quality criteria                                    |
-| 🚀 **Ship**      | `/t2p-CREATE-PR` | Create PR with generated description from diff + Jira context                                 |
+| 🚀 **Ship**      | `/t2p-CREATE-PR` | Create PR with generated description from diff + spec + ticket                                |
 
 See [t2p-workflow.instructions.md](t2p/t2p-workflow.instructions.md) for full pipeline documentation and [t2p-config.yaml](t2p/t2p-config.yaml) for configuration.
 
@@ -102,15 +102,20 @@ You never need to fork or edit the generic files — configure the domain layer 
 ## 📂 Files
 
 ```
-t2p-<stage>/SKILL.md                 10 workflow stages (jira, refine, explore, grill, plan, spec, implement, test, review, create-pr)
-t2p-spec/t2p-spec-template.md        Template used by /t2p-SPEC
-t2p/t2p-config.yaml                  User-customizable settings (shared by all stages)
-t2p/t2p-workflow.instructions.md     Pipeline documentation, loaded by every stage
+t2p-<stage>/SKILL.md                                   10 workflow stages (jira, business-refine, technical-refine, explore, grill, spec, implement, test, review, create-pr)
+t2p-spec/t2p-spec-template.md                          SPEC.md template used by /t2p-SPEC
+t2p-business-refine/business-refinement-template.md    BUSINESS-REFINEMENT.md template used by /t2p-BUSINESS-REFINE
+t2p-business-refine/evals/                             Test scenarios for /t2p-BUSINESS-REFINE (run them by hand after changing the skill)
+t2p-technical-refine/technical-refinement-template.md  TECHNICAL-REFINEMENT.md template used by /t2p-TECHNICAL-REFINE
+t2p-technical-refine/technical-refinement-persona.md   Analyst persona (mindset, lenses, boundaries) adopted by /t2p-TECHNICAL-REFINE
+t2p-technical-refine/evals/                            Test scenarios for /t2p-TECHNICAL-REFINE (run them by hand after changing the skill)
+t2p/t2p-config.yaml                                    User-customizable settings (shared by all stages)
+t2p/t2p-workflow.instructions.md                       Pipeline documentation, loaded by every stage
 ```
 
 > `t2p/` is a support folder, not a skill — it has no `SKILL.md`. Stages reference it relatively (`../t2p/...`), so all folders must be installed side by side in the same skills directory.
 
-> The persona agents adopted by `/t2p-REFINE` (`refinement.persona_agent`) and `/t2p-EXPLORE` (`explore.persona_agent`) are **not** in this folder — they live in the repo's [`agents/`](../../agents/) folder and install separately via `install-agents.*`.
+> The persona agent adopted by `/t2p-EXPLORE` (`explore.persona_agent`) is **not** in this folder — it lives in the repo's [`agents/`](../../agents/) folder and installs separately via `install-agents.*`. `/t2p-TECHNICAL-REFINE`'s persona ships inside its skill folder.
 
 ## 🏗️ Design Principles
 
@@ -122,5 +127,5 @@ t2p/t2p-workflow.instructions.md     Pipeline documentation, loaded by every sta
 
 - **Review criteria:** Create `<stack>-review-criteria.instructions.md` and reference it in `t2p-config.yaml` → `tech_stack` → `review_criteria`. The `/t2p-REVIEW` prompt will load it automatically.
 - **Stack persona:** Create an `.agent.md` file defining a domain expert role and reference it in `t2p-config.yaml` → `tech_stack` → `persona`. The `/t2p-SPEC` and `/t2p-IMPLEMENT` prompts will adopt that persona.
-- **Refinement persona:** Add an `.agent.md` to the repo's [`agents/`](../../agents/) folder, install it with `install-agents.*`, and point `t2p-config.yaml` → `refinement.persona_agent` at its name. The `/t2p-REFINE` prompt will adopt it.
+- **Refinement persona:** Edit `t2p-technical-refine/technical-refinement-persona.md` to change how `/t2p-TECHNICAL-REFINE` thinks (mindset, analysis lenses, boundaries).
 - **Exploration persona:** Add an `.agent.md` to the repo's [`agents/`](../../agents/) folder, install it with `install-agents.*`, and point `t2p-config.yaml` → `explore.persona_agent` at its name. The `/t2p-EXPLORE` prompt will adopt it.

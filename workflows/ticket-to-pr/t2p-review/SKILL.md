@@ -1,7 +1,7 @@
 ---
 name: t2p-review
-description: "Review your own implementation against the subtask spec. Checks spec compliance, code quality, and test coverage."
-argument-hint: "PROJ-1234 (or PROJ-5500 drag-and-drop, or just drag-and-drop)"
+description: "Review your own implementation against the story's SPEC.md (or one delivery slice of it). Checks spec compliance (ACs, decisions, logic, contracts, edge cases, scope), AC-map test coverage, and code quality."
+argument-hint: "ticket-id [slice name]"
 disable-model-invocation: true
 ---
 
@@ -9,27 +9,16 @@ disable-model-invocation: true
 
 > **Workflow skill.** Read `../t2p/t2p-workflow.instructions.md` (relative to this skill's folder) for pipeline context and configuration before proceeding.
 
-You are a senior code reviewer. The user provides input to locate a subtask spec. This review validates the implementation against the subtask's spec and checks code quality.
+You are a senior code reviewer. This review validates the implementation of one story, or of one delivery slice of it, against its `SPEC.md`, and checks code quality.
 
-## Step 1 — Load the spec, plan, and ticket context
+## Step 1 — Load the spec and ticket context
 
-1. **Locate the subtask spec.** The user's input can take several forms. Resolve it to a spec file using these rules in order:
+1. **Locate `SPEC.md`** with the **spec resolution** procedure in the workflow instructions, and determine the slice under review (§10 *Delivery*). If the spec has several slices and none is named, infer the slice from the branch's commits and ACs, or ask.
+2. **Read SPEC.md in full.** It already reconciles the original story and all refinement decisions; §13 *Source trace* shows where each item came from.
+3. **Read the ticket snapshot** `<spec_directory>/<ticket-id>/ISSUE.md` for intent and the ticket URL. Fetch from Jira only if the snapshot is missing.
+4. **Read `## Implementation Notes`** in SPEC.md, if present. They record the decisions and deviations agreed during implementation.
 
-   > **ID parsing rule:** Each whitespace-delimited token is a complete identifier. Use tokens verbatim — do NOT split, truncate, or reinterpret them at underscores, hyphens, or other characters.
-
-   a. **`PARENT_ID subtask-name`** (e.g., `PROJ-5500 drag-and-drop`) — the first token is the parent ID; list files in `<spec_directory>/<parent-id>/` and match `subtask-name` to a `spec-*.md` file.
-   b. **`SUBTASK_ID`** (e.g., `PROJ-1234`) — scan all `<spec_directory>/*/plan.md` files for a subtask entry matching this ID. The plan's directory gives the parent ticket ID; the subtask's title in the plan gives the spec slug to match.
-   c. **`subtask-name`** only (e.g., `drag-and-drop`) — scan all `<spec_directory>/*/` directories for a `spec-*<name>*.md` file. If exactly one match, use it. If multiple matches, list them and ask the user to clarify.
-
-   If no match is found, list available specs across all `<spec_directory>/` directories and ask the user to clarify.
-
-2. Read the subtask spec from `<spec_directory>/<ticket-id>/spec-<subtask-slug>.md`.
-3. Read the plan from `<spec_directory>/<ticket-id>/plan.md` — note Q&A clarifications and the subtask's position in the overall implementation order.
-4. From the spec's `**Parent ticket:**` field, extract the Jira ticket ID. Fetch the ticket from Jira for context (fields: `summary,status,description,issuetype,parent`).
-
-5. Check the spec for an **Implementation Notes** section (or similar). These are notes the developer added during implementation to document decisions, deviations, or clarifications that arose while coding.
-
-You now have four layers of context: ticket intent → plan clarifications → subtask spec details → implementation notes.
+You now have three layers of context: ticket intent → the spec (behaviour, decisions, logic, contracts, slice scope) → implementation notes.
 
 ## Step 2 — Get the diff
 
@@ -43,40 +32,43 @@ git diff origin/main...HEAD
 
 If there are no local changes (empty diff), inform the user and stop.
 
+Also run `git status --porcelain`. If there are uncommitted or untracked changes in the repo (for example tests from `/t2p-TEST` that were never committed), list them and ask whether to commit them first or review only what is committed. The PR contains only commits.
+
 ## Step 3 — Spec compliance review
+
+Review **only the selected slice**. Decisions, logic, edge cases and implementation notes that belong to other slices are out of this review: earlier slices are already merged, and later ones are not built yet. Code from an earlier, merged slice that this slice builds on is a prerequisite, not a change of this PR.
 
 For every change in the diff, check against the spec:
 
-### Completeness
+### Completeness (slice scope)
 
-- Are all items from "Changes Required" implemented?
-- Are all items from "Implementation Order" addressed?
-- Are any changes present in the diff that are NOT in the spec? Flag as out-of-scope or undocumented.
+- Is every AC of the slice (§5, AC map §11) implemented?
+- Is the logic in §8 that belongs to the slice implemented in every area it names?
+- Are the contracts and data-model changes in §9 that belong to the slice present? Are the affected consumers migrated with them?
+- Are any changes present in the diff that are NOT in the spec, or that belong to another slice or to *Out of scope* / *Deferred* (§2)? Flag them as out of scope or undocumented.
 
 ### Correctness
 
-- Do method signatures match what the spec defined (parameters, return types, attributes)?
-- Does the data flow match the spec's "Data Flow" section?
-- Are the edge cases from the spec's "Edge Cases & Error Handling" table handled in the code?
+- Does the behaviour match the rules in §4 that the slice's ACs rely on? Check especially the guards, state transitions and mappings tabulated in §8.
+- Is every decision in §7.2 that the slice lists (§10) honoured as chosen? Was no rejected alternative implemented instead?
+- Do the signatures and shapes match §9 (parameters, return types, enum values, persisted fields)?
+- Are the edge cases in §6 that belong to the slice handled in the code?
+- Are the assumptions in §12 that the code relies on still true?
 
 ### Test coverage
 
-- Are all test cases from the spec's "Test Plan" section implemented?
-- Do test names follow the naming convention from the spec?
-- Are there edge cases in the spec table that lack corresponding tests?
-
-### Plan/Q&A alignment
-
-- Are the Q&A decisions from the plan's "Clarifications from Q&A" section respected in the implementation?
-- Are the Q&A decisions from the subtask spec's "Clarifications from Q&A" section (if any) respected?
-- Any deviations from the plan's clarifications?
+- Does every AC of the slice have a test at the level the AC map states, and is the *Test* column filled?
+- Does each test assert the AC's *Then*, rather than just exercise the code?
+- Do the edge cases in §6 with an observable outcome have tests?
+- Is the test strategy in §11 followed (levels, fixtures, builders)?
+- Do the test names follow the repo's convention?
 
 ### Implementation notes alignment
 
 - If the spec contains implementation notes added during development, verify each note is consistent with the actual diff.
 - Do the notes document intentional deviations from the spec? If so, are those deviations justified and correctly implemented?
 - Are there changes in the diff that contradict or are not covered by the implementation notes?
-- Flag any implementation notes that describe work not visible in the diff (possibly incomplete or reverted).
+- Flag implementation notes for **this slice** that describe work not visible in the diff (possibly incomplete or reverted). Notes for other slices are not findings.
 
 ## Step 4 — Code quality review
 
@@ -99,18 +91,17 @@ Structure the output in two sections:
 ```
 ## Spec Compliance
 
-**Spec:** <subtask spec file>
-**Plan:** <plan file>
+**Spec:** <SPEC.md path> · **Slice:** <slice name>
 **Ticket:** <ticket-id> — <summary>
 
 ### Status: ✅ Fully compliant | ⚠️ Partial | ❌ Gaps found
 
 | Spec Item | Status | Detail |
 |-----------|--------|--------|
-| Change 1: <description> | ✅ Implemented | — |
-| Change 3: <description> | ❌ Missing | Not found in diff |
+| AC3 | ✅ Implemented + tested | `<test name>` |
+| D2: <decision> | ❌ Deviates | <what the code does instead> |
+| §8 <area>: <logic> | ⚠️ Partial | <what is missing> |
 | Edge case: <scenario> | ⚠️ Partial | Handled but no test |
-| Test: <test name> | ✅ Implemented | — |
 
 ### Implementation Notes
 <If the spec contains implementation notes, list each note and whether it is consistent with the diff. Flag any notes that describe unfinished or contradicted work.>
@@ -141,11 +132,11 @@ Present findings grouped by issue (not by file), same format as a standard revie
 
 ## Step 6 — Proposed spec updates
 
-If the review found **spec-level gaps** — edge cases the spec missed, undocumented behaviors that should be specced, or incorrect assumptions — propose concrete updates to the subtask spec file (`<spec_directory>/<ticket-id>/spec-<subtask-slug>.md`).
+If the review found **spec-level gaps** — edge cases the spec missed, undocumented behaviors that should be specced, or incorrect assumptions — propose concrete updates to `<spec_directory>/<ticket-id>/SPEC.md`. If an update changes behaviour, include the matching AC, the AC map row and the §13 trace entry, so the spec stays consistent.
 
 For each proposed update, show:
 
-- **Section** to update (e.g., "Edge Cases & Error Handling", "Changes Required #3")
+- **Section** to update (e.g., "§6 Edge cases", "§7.2 D3")
 - **Current text** (quote the relevant spec section)
 - **Proposed change** (the new or amended text)
 - **Reason** (why this should be in the spec)

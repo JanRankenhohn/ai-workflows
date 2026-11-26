@@ -9,9 +9,9 @@ disable-model-invocation: true
 
 > **Workflow skill.** Read `../t2p/t2p-workflow.instructions.md` (relative to this skill's folder) for pipeline context and configuration before proceeding.
 
-An interactive, hop-by-hop walkthrough of **how the relevant code works today**. Within the pipeline it runs **after `/t2p-REFINE`** and the refinement meeting, and **before `/t2p-GRILL`** — building a deep mental model of the status quo that both sharpens the GRILL session and lets you judge how the change should be made later — but it also runs **standalone** on any code area or entry point, with no ticket, purely to onboard onto unfamiliar code. It reads the **current solution reality**, not the problem or the target design.
+An interactive, hop-by-hop walkthrough of **how the relevant code works today**. Within the pipeline it runs **after `/t2p-TECHNICAL-REFINE`** and the refinement meeting, and **before `/t2p-GRILL`** — building a deep mental model of the status quo that both sharpens the GRILL session and lets you judge how the change should be made later — but it also runs **standalone** on any code area or entry point, with no ticket, purely to onboard onto unfamiliar code. It reads the **current solution reality**, not the problem or the target design.
 
-**In one line:** for a story you understand but whose *current implementation* you don't — walk the real data flow one hop at a time to build a mental model. REFINE interrogates the story; EXPLORE teaches you the terrain; GRILL then grills you on it; PLAN slices the work into PRs.
+**In one line:** for a story you understand but whose *current implementation* you don't — walk the real data flow one hop at a time to build a mental model. TECHNICAL-REFINE interrogates the story; EXPLORE teaches you the terrain; GRILL then grills you on it; SPEC designs the change and records it.
 
 **This is a conversation, not a report.** The deliverable lives in your head. The walkthrough proceeds one hop at a time and waits for you — it does **not** dump a wall of text or a giant markdown file. Any written artifact is optional, condensed, and produced only at the end on request.
 
@@ -28,7 +28,7 @@ Either way, apply these **walkthrough behaviors** throughout: progressive disclo
 
 If the input is a ticket ID, resolve it through the local snapshot, following the **ticket context resolution** procedure in `t2p-workflow.instructions.md`: read `<spec_directory>/<ticket-id>/ISSUE.md` if it exists; otherwise run the `/t2p-JIRA` fetch-and-persist procedure automatically to create it (or ask the user to paste details when Jira is unavailable), then continue. Use `ISSUE.md` as the ticket source. Extract key domain terms, entity names, and endpoints as candidate starting points for the tour.
 
-**REFINEMENT.md (if present):** If `<spec_directory>/<ticket-id>/REFINEMENT.md` exists (from `/t2p-REFINE`), skim it for the parts of the story that are in play — use its architectural notes and affected-area hints to pick where to start the tour.
+**TECHNICAL-REFINEMENT.md (if present):** If `<spec_directory>/<ticket-id>/TECHNICAL-REFINEMENT.md` exists (from `/t2p-TECHNICAL-REFINE`), skim it for the parts of the story that are in play — use its architectural notes and affected-area hints to pick where to start the tour.
 
 **Standalone mode:** If the input is not a ticket (e.g. an area name, feature, or a concrete entry point like `PartController.CreatePart`), skip the ticket resolution entirely and treat the input as the tour's subject. `/t2p-EXPLORE` is usable on its own for onboarding onto an unfamiliar area with no ticket at all.
 
@@ -38,7 +38,7 @@ If the input is a ticket ID, resolve it through the local snapshot, following th
 
 Before walking, find where the flow starts. Search the codebase for the subject's key terms — entity names, endpoint paths, service names, command/handler names — to identify the **entry points** into the relevant flow (controllers, handlers, message consumers, UI actions, jobs).
 
-Scan discipline: search/grep freely to locate entry points and map the call chain shape; read only what you need to identify the starting point — save deep reads for the walkthrough itself. This scan is for **finding where to start the tour**, not for producing a change list (that's `/t2p-PLAN`) or a target design (that's `/t2p-SPEC`).
+Scan discipline: search/grep freely to locate entry points and map the call chain shape; read only what you need to identify the starting point — save deep reads for the walkthrough itself. This scan is for **finding where to start the tour**, not for producing a change list or a target design (that's `/t2p-SPEC`).
 
 ## Step 3 — Confirm the starting point
 
@@ -65,7 +65,7 @@ This is the heart of the stage. Trace the real data flow from the entry point, *
 - **One hop per message.** Never unload the entire call tree at once. Progressive disclosure is the anti-dump mechanism.
 - **Read before you speak.** If you're unsure how a hop behaves, read the code first — do not guess. Prefer grep + targeted line-range reads; reserve full reads for the file currently under the microscope.
 - **Describe what is, not what should be.** No solutioning, no proposed changes, no "we could refactor this" — that is `/t2p-SPEC`'s job. This tour is read-only.
-- **Stay on the flow.** Don't decompose into tasks/PRs (that's `/t2p-PLAN`) and don't grill the domain or arbitrate terminology (that's `/t2p-GRILL`).
+- **Stay on the flow.** Don't decompose into tasks/PRs or design the change (that's `/t2p-SPEC`) and don't grill the domain or arbitrate terminology (that's `/t2p-GRILL`).
 
 ## Step 5 — Optional condensed artifact
 
@@ -102,7 +102,7 @@ Rules: links over prose, excerpts over full listings, gotchas over narration. `L
 
 ## Step 6 — Handoff
 
-Summarize in 2-3 bullets: the flow you walked, the key insight(s), and any gotchas worth remembering. Note whether a `LANDSCAPE.md` was saved. Then recommend the next step: _"Run `/t2p-GRILL <ticket-id>`"_ to grill the domain now that you both understand the code (it can build on the `LANDSCAPE.md`), or go straight to _"Run `/t2p-PLAN <ticket-id>`"_ if the domain is already clear.
+Summarize in 2-3 bullets: the flow you walked, the key insight(s), and any gotchas worth remembering. Note whether a `LANDSCAPE.md` was saved. Then recommend the next step: _"Run `/t2p-GRILL <ticket-id>`"_ to grill the domain now that you both understand the code (it can build on the `LANDSCAPE.md`), or go straight to _"Run `/t2p-SPEC <ticket-id>`"_ if the domain is already clear.
 
 ## Step 7 — Self-reflection
 

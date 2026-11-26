@@ -1,85 +1,219 @@
-# Spec: <ticket-id> — <subtask title>
+# Spec: <TICKET-ID> — <outcome-oriented title>
 
-**Parent ticket:** <ticket-id> — <ticket title>
-**Plan:** `<spec_directory>/<ticket-id>/plan.md`
-**PR scope:** <1-sentence summary of what this PR delivers>
-**Type:** Behavioral | Structural <!-- classification from the design walkthrough -->
-**Created:** <date>
+**Ticket:** <ticket-id> · **Status:** Ready for implementation | Blocked by <O-ids>
+**Sources:** ISSUE.md (<date>) · BUSINESS-REFINEMENT.md · TECHNICAL-REFINEMENT.md (decisions as of <date>) · CONTEXT.md · LANDSCAPE.md · <extra tickets / developer notes> <!-- only those that exist -->
+**Code basis:** <repo> @ `<ref>` (<date>) <!-- one per target repo; the ref actually scanned -->
+**Persona:** <agent(s), or "architect only"> · **Date:** <date>
 
-> **This is a decision spec, not a blueprint.** Capture what the code can't show on its own —
-> the chosen design and _why_, the contracts that cross boundaries, the behaviors that must hold,
-> and the non-obvious edge cases. Do NOT enumerate every file and signature; `/t2p-IMPLEMENT`
-> re-scans the codebase and decides mechanical detail. If a section doesn't apply, delete it.
+> **How to read this spec.** It is the single, binding input for `/t2p-IMPLEMENT`.
+> - **Fixed:** behaviour (§4–§6) and the decisions, logic and contracts (§7–§9). Change them only through the deviation protocol, and update this spec when they change.
+> - **Source tags:** every item carries one in parentheses: `(ISSUE AC3)` original story, `(P1)` business refinement, `(Q12)` dev refinement, `(CONTEXT)` glossary or ADR, `(S2)` decided while writing this spec (see *Session decisions* in §13), `[added] (S4)` new scope approved in that session. §13 maps every source item to its place here.
 
-## Goal
+<!--
+Writing rules (delete this comment in the output):
+- Fill every section; write "None" rather than dropping one, except §14 and Implementation Notes.
+- No restating between sections: cite ids (R3, AC7, D2) instead.
+- Real names for existing code (verified on the code basis). New pieces by responsibility,
+  unless a decision fixes their public name (API field, enum value, event, persisted field).
+- No method bodies, private names, file-by-file prose or step plans.
+-->
 
-<2-3 sentences: what this subtask delivers and the user/business outcome behind it. The point of the change — not a file list.>
+## 1. Summary
 
-## Approach & Rationale
+> **As** <user role, from the original story>,
+> **I want** <capability>,
+> **so that** <benefit>.
 
-<The heart of the spec. Describe the chosen design in prose and, above all, WHY.>
+**Today:** <2–4 sentences on the status quo, as verified in the code. Name the facts that make this change necessary or bigger than it looks, e.g. "nothing ever sets X today".>
 
-- **Chosen approach:** <the design direction agreed in the walkthrough>
-- **Why:** <the reasoning — constraints, existing patterns, trade-offs that drove it>
-- **Rejected alternatives:** <options considered and why they lost — omit if none>
+**This story:** <2–4 sentences on what changes, in domain terms.>
 
-## Cross-subtask Contracts
+## 2. Scope
 
-<Only what crosses a boundary — interfaces, models, endpoints, events other subtasks or callers depend on. Signatures in prose, no bodies. Delete this section if the subtask is self-contained.>
+**In scope**
 
-### Consumes (from prior subtasks)
+- <capability> (<source>)
 
-- <e.g., "Assumes `IOrderBusiness.Create()` from spec-backend-api.md exists"> — or "None."
+**Out of scope**
 
-### Produces (for later subtasks / callers)
+- <exclusion> — <why, or where it goes instead> (<source>)
 
-- <e.g., "Exposes `POST /orders` returning `OrderResponseDto`">
+**Deferred by decision**
 
-## Behaviors
+- <item> — <the decision that deferred it, and the follow-up story if one exists> (<source>)
 
-> **Include this section only for a Behavioral subtask** — new/changed observable behavior:
-> endpoints, business rules, validation, calculations, state transitions. For a **Structural**
-> subtask (refactor, plumbing, DI wiring, config, migration scaffolding) delete this whole
-> section; there is nothing observable to specify.
->
-> This block is the **binding contract for `/t2p-TEST`**: each `Bn` maps to at least one test.
-> Cap it at the **meaningful** cases — happy path + key failures/boundaries. An exhaustive
-> permutation matrix belongs in `/t2p-TEST`, not here.
+## 3. Vocabulary
 
-### B1 — <short behavior title>
+| Term | Meaning | Also called (in the sources) |
+| ---- | ------- | ---------------------------- |
+| <binding term> | <one-line definition> | <story or linked-ticket synonyms, which this spec never uses> |
 
-- **Given** <precondition / state>
-- **When** <action / trigger>
-- **Then** <observable outcome>
+## 4. Behaviour rules
 
-### B2 — <short behavior title>
+<Group under bold sub-headings by theme. Number continuously (R1, R2, …) so every rule has a stable id. One rule per bullet, stated as a fact, with its source tag. Mark normal-but-surprising outcomes explicitly.>
 
-- **Given** ... **When** ... **Then** ...
+**<Theme>**
 
-## Edge Cases & Risks
+- **R1** — <rule> (<source>)
 
-<Non-obvious boundary/failure scenarios and their expected handling, plus risks worth flagging. Keep to what isn't already obvious from the Behaviors above.>
+## 5. Acceptance criteria
 
-| Scenario / risk | Expected handling |
-| --------------- | ----------------- |
-| <edge case>     | <how to handle>   |
+<Given / When / Then, grouped like §4, numbered continuously. Each one is observable: starting state, trigger, and a result someone can check. One behaviour per AC. Tag where it came from, e.g. `(ISSUE AC2, reworded by Q18)`, `(RF-AC-c)`, `(Q24)`. End with a short **Quality** group if test or demo obligations exist.>
 
-## Touch Points
+**<Theme>**
 
-<Orientation for `/t2p-IMPLEMENT`, NOT a blueprint. A short pointer list of the main files/layers this subtask touches so implementation has a starting map. Max ~8 rows. IMPLEMENT re-scans and owns the mechanical detail.>
+- **AC1:** **Given** <state>, **when** <trigger>, **then** <observable result>. (<source>)
 
-| File / area | Role in this change |
-| ----------- | ------------------- |
-| `<path>`    | <why it's touched>  |
+## 6. Edge cases
 
-## Migration / Deployment Notes
+| Case | Expected behaviour | Source |
+| ---- | ------------------ | ------ |
+| <case> | <decided outcome; cite R/AC> | <source> |
 
-<DB migrations, config changes, feature flags, deployment steps — omit if none.>
+## 7. Architecture
 
-## Checklist
+### 7.1 Overview
 
-- [ ] Implementation matches the approach above
-- [ ] Behaviors (or edge cases, for structural work) are handled
-- [ ] No unintended breaking changes to existing contracts
-- [ ] Tests written via `/t2p-TEST` (every behavior covered)
-- [ ] Reviewed via `/t2p-REVIEW`
+<3–6 sentences: which components change, where the new behaviour plugs in, and which existing feature it follows (the precedent). Add a small target data flow or component diagram showing who triggers each change and where it is stored.>
+
+```
+<target flow, e.g. trigger → component → store → reader>
+```
+
+### 7.2 Decisions
+
+### D1 — <the question, e.g. "Is the status stored or derived on read?">
+
+- **Decided by:** <Q12 | P2 | ADR-3 | S3 (this session) | S5: delegated to the spec author>
+- **Choice:** <what was chosen, in terms of this codebase>
+- **Alternatives rejected:** <option> — <why it lost>; <option> — <why it lost>
+- **Commits the implementation to:** <consequences: what must exist and what becomes harder later>
+- **Serves:** <R/AC ids>
+
+### D2 — …
+
+### 7.3 Settled by convention or precedent
+
+| Point | Settled by |
+| ----- | ---------- |
+| <e.g. "Status writes go through the domain entity, not the repository"> | <repo guidance / precedent `path`> |
+
+## 8. Logic to add or change
+
+<Per area or component: what has to exist afterwards, as responsibilities, rules and tables. Use real names for existing code. Put state machines, mappings and guards in tables. No bodies, no step order.>
+
+### <Area> — `<existing component or project>`
+
+- <responsibility or logic> (D1, R4)
+
+| <input / signal> | <resulting state / action> |
+| ---------------- | -------------------------- |
+| <value> | <value> |
+
+## 9. Contracts and data model
+
+### API and events
+
+```text
+<METHOD> <route> → <ResponseType>   // <what changes; status codes that matter>
+```
+
+### Application / domain
+
+```<language>
+// <existing file path, or "new: <responsibility>">
+<new or changed signatures and shapes only>
+```
+
+### Data model
+
+| Entity / table | Change | Migration note |
+| -------------- | ------ | -------------- |
+| <entity> | <added field / index / table> | <how existing rows are handled; the repo's migration convention> |
+
+### Consumers affected
+
+| Contract | Consumer | Impact |
+| -------- | -------- | ------ |
+| <contract> | <frontend / other service / report> | <breaking? what must change with it> |
+
+## 10. Delivery
+
+| Slice | Ticket | Scope | ACs | Decisions | Depends on |
+| ----- | ------ | ----- | --- | --------- | ---------- |
+| <one slice by default> | <subtask id, or the story id> | <what this PR delivers> | <AC ids> | <D ids> | <slice or prerequisite story; "merged" or "open"> |
+
+<Prerequisites, rollout or feature-flag notes, and manual steps (configuration, data fixes). Write "None" if there are none.>
+
+## 11. Verification
+
+**Test strategy:** <which levels prove what: unit for domain rules, integration against a real database or messaging for persistence or events, component for UI, manual checks on a test stage. Name the fixtures, builders or test hosts to reuse. Note fixture corrections if the sources call for them.>
+
+**AC map:** the SPEC→TEST contract. `/t2p-IMPLEMENT` writes the tests and fills in the *Test* column.
+
+| AC | Verified at | Level | Slice | Test |
+| -- | ----------- | ----- | ----- | ---- |
+| AC1 | <component or contract> | unit · integration · API · component · e2e · manual | <slice> | |
+
+## 12. Risks, assumptions and open questions
+
+**Assumptions**
+
+| # | Assumption | If wrong | Source |
+| - | ---------- | -------- | ------ |
+| A1 | <statement> | <concrete consequence; how to verify cheaply> | <source> |
+
+**Technical risks**
+
+| # | Risk | Mitigation |
+| - | ---- | ---------- |
+| T1 | <e.g. a large query gets expensive> | <e.g. check the generated SQL early> |
+
+**Open questions** (only what is genuinely undecided)
+
+| # | Question | Blocks | Needed by |
+| - | -------- | ------ | --------- |
+| O1 | <question; leading candidate answer> | <R/AC/D/slice> | Implementation · **Before release** |
+
+**Known limitations (accepted)**
+
+- <limitation> — <why it is tolerable> (<source>)
+
+## Implementation latitude
+
+- **Free:** <what the implementer decides alone, e.g. query structure inside the repository, as long as D1 holds; private names; file layout>
+- **Fixed:** everything in §4–§9.
+
+## 13. Source trace
+
+Every atomic item of every source, and where it went. The *Status* column takes exactly one of these values:
+
+- **Carried:** taken over as written.
+- **Reworded:** taken over with wording changed by a decision; the *By* column names the decision.
+- **Superseded:** replaced by a decision that is higher in the precedence order; the *By* column names it.
+- **Decided:** a decision from the sources, applied in this spec.
+- **Deferred:** postponed by a decision; the *By* column names it.
+- **Out of scope:** excluded; the *By* column names the source that excludes it.
+- **Not applicable:** say why in *Summary*.
+- **Added:** new scope without an earlier source; the *By* column names the approving session decision.
+
+| Source item | Summary | Status | By | Spec |
+| ----------- | ------- | ------ | -- | ---- |
+| ISSUE AC1 | <one line> | Carried | — | AC1 |
+| ISSUE AC8 | <one line> | Superseded | Q19 | R2, AC2 |
+| Q15 | <one line> | Decided | — | D3, §9 |
+| <new item> | <one line> | Added | S4 | R16 |
+
+**Session decisions** (made while writing this spec; precedence level 1)
+
+| Id | Question | Answer (verbatim) | Used in |
+| -- | -------- | ----------------- | ------- |
+| S1 | <question asked> | <the developer's answer> | <D/R/AC ids> |
+
+## 14. Ticket update suggestions
+
+<Wording in the Jira ticket or in linked tickets that is now stale or contradicts this spec, with the proposed new text. Omit the section if there is none.>
+
+## Implementation Notes
+
+<Appended by `/t2p-IMPLEMENT` when a decision or contract changes during implementation: `- **D3, step 4:** changed X to Y because …`. Leave the section out until there is something to record.>

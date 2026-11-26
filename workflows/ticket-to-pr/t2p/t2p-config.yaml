@@ -4,19 +4,11 @@
 
 mcp_servers:
   jira:
-    enabled: true # Required for /t2p-JIRA (and the auto-fetch in /t2p-REFINE, /t2p-EXPLORE, /t2p-GRILL, /t2p-PLAN) and /t2p-REVIEW
+    enabled: true # Required for /t2p-JIRA (and the auto-fetch in /t2p-BUSINESS-REFINE, /t2p-TECHNICAL-REFINE, /t2p-EXPLORE, /t2p-GRILL, /t2p-SPEC); fallback in /t2p-REVIEW, /t2p-CREATE-PR
     name: "jira" # Must match your MCP server name in mcp.json / VS Code settings
   azure_devops:
     enabled: true # Required for /t2p-CREATE-PR
     name: "ado" # Must match your MCP server name in mcp.json / VS Code settings
-
-refinement:
-  # /t2p-REFINE adopts this agent persona to analyze a story before a refinement meeting.
-  # Reference a VS Code agent by name — a standalone `.agent.md` installed at user level,
-  # NOT shipped with the workflow (install it with install-agents.ps1 / install-agents.sh).
-  # This is analogous to tech_stack.review_criteria: swap in your own persona freely.
-  # Set to false to run /t2p-REFINE with its built-in default analyst stance.
-  persona_agent: "refinement-analyst"
 
 explore:
   # /t2p-EXPLORE adopts this agent persona to give an interactive, hop-by-hop walkthrough
@@ -29,7 +21,7 @@ explore:
 tech_stack:
   # Map each stack to its review criteria and optional persona (agent file).
   # review_criteria: loaded by /review for code quality checks.
-  # persona: loaded by /spec and /implement to adopt a stack-specific expert role.
+  # persona: loaded by /t2p-SPEC and /t2p-IMPLEMENT to adopt a stack-specific expert role.
   # Set to false or remove entries you don't use.
   # Example:
   # dotnet:
@@ -44,5 +36,5 @@ branch_naming:
   fix: "fix/<TICKET-ID>-short-description"
 
 conventions:
-  spec_directory: "~/specs/<ticket-id>/" # Where you want your specs to be stored
-  one_subtask_one_pr: true
+  spec_directory: "~/specs" # Root folder for artifacts; every stage reads and writes <spec_directory>/<ticket-id>/
+  one_slice_one_pr: true # Each delivery slice in SPEC.md §10 is implemented on its own branch and becomes one PR

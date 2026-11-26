@@ -1,7 +1,7 @@
 ---
 name: t2p-create-pr
 description: "Create a pull request in Azure DevOps from the current branch, generating a description from the diff and Jira context."
-argument-hint: "PROJ-1234 (or PROJ-5500 drag-and-drop, or just drag-and-drop)"
+argument-hint: "ticket-id [slice name]"
 disable-model-invocation: true
 ---
 
@@ -9,33 +9,23 @@ disable-model-invocation: true
 
 > **Workflow skill.** Read `../t2p/t2p-workflow.instructions.md` (relative to this skill's folder) for pipeline context and configuration before proceeding.
 
-You are creating a pull request in Azure DevOps for the current feature branch. The user provides input to locate the spec and Jira ticket context.
+You are creating a pull request in Azure DevOps for the current feature branch. The user's input points to the spec, and optionally to a delivery slice.
 
 Artifacts live in the spec directory configured in `t2p-config.yaml` → `conventions.spec_directory`:
 
-- `<spec_directory>/<ticket-id>/plan.md` — coordination document with Q&A clarifications and implementation order across subtasks
-- `<spec_directory>/<ticket-id>/spec-<subtask-slug>.md` — the subtask-specific spec
+- `<spec_directory>/<ticket-id>/SPEC.md`: the story's implementation spec (summary, decisions, delivery slices, Implementation Notes)
+- `<spec_directory>/<ticket-id>/ISSUE.md`: the ticket snapshot (summary, URL, parent)
 
 ## Step 1 — Resolve the spec and Jira ticket
 
-1. **Locate the subtask spec.** The user's input can take several forms. Resolve it to a spec file using these rules in order:
+1. **Locate `SPEC.md`** with the **spec resolution** procedure in the workflow instructions, and determine the slice this branch delivers (§10 *Delivery*). If the spec has several slices and none is named, infer the slice from the branch's commits, or ask.
 
-   > **ID parsing rule:** Each whitespace-delimited token is a complete identifier. Use tokens verbatim — do NOT split, truncate, or reinterpret them at underscores, hyphens, or other characters.
+2. **Read the spec.** Extract the summary (§1), the slice's scope and ACs (§10), the decisions a reviewer should know (§7.2), the known limitations and open questions (§12), and any Implementation Notes.
 
-   a. **`PARENT_ID subtask-name`** (e.g., `PROJ-5500 drag-and-drop`) — the first token is the parent ID; list files in `<spec_directory>/<parent-id>/` and match `subtask-name` to a `spec-*.md` file.
-   b. **`SUBTASK_ID`** (e.g., `PROJ-1234`) — scan all `<spec_directory>/*/plan.md` files for a subtask entry matching this ID. The plan's directory gives the parent ticket ID; the subtask's title in the plan gives the spec slug to match.
-   c. **`subtask-name`** only (e.g., `drag-and-drop`) — scan all `<spec_directory>/*/` directories for a `spec-*<name>*.md` file. If exactly one match, use it. If multiple matches, list them and ask the user to clarify.
-
-   If no match is found, list available specs across all `<spec_directory>/` directories and ask the user to clarify.
-
-2. **Read the spec** — extract the summary, changes required, edge cases, and any implementation notes.
-
-3. **Read the plan** — extract Q&A clarifications and the subtask's ticket ID if not already known.
-
-4. **Fetch the Jira ticket** using `jira_get_issue` with fields: `summary,status,description,issuetype,parent`.
-   - If the ticket is a subtask, also fetch the parent story for broader context.
-   - Extract the ticket URL for the PR description.
-   - If Jira fetch fails, continue without ticket context and note this to the user.
+3. **Read the ticket snapshot** `ISSUE.md` for the summary, URL and parent. If it's missing, fetch the ticket using `jira_get_issue` with the fields `summary,status,description,issuetype,parent`.
+   - If the ticket is a subtask, also use the parent story for broader context.
+   - Take the ticket URL for the PR description.
+   - If neither the snapshot nor Jira is available, continue without ticket context and tell the user.
 
 ## Step 2 — Gather git context
 

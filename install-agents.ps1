@@ -1,6 +1,6 @@
 # Install standalone agent personas (.agent.md) into VS Code (Copilot).
 # Agents are separate from workflows — the ticket-to-pr workflow references them by name
-# via `refinement.persona_agent` in t2p-config.yaml, but does not ship them.
+# via `explore.persona_agent` in t2p-config.yaml, but does not ship them.
 #
 # Usage: .\install-agents.ps1 [-Workspace <path>] [-Only <agent-name>] [-Force]
 #
@@ -57,4 +57,4 @@ if ($skipped -gt 0) {
     Write-Host "Skipped $skipped agent file(s) (use -Force to overwrite)"
 }
 Write-Host ""
-Write-Host "Reference an agent from t2p-config.yaml via 'refinement.persona_agent: <name>' or 'explore.persona_agent: <name>'."
+Write-Host "Reference an agent from t2p-config.yaml via 'explore.persona_agent: <name>'."

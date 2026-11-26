@@ -1,0 +1,41 @@
+[
+  {
+    "name": "rerun-keeps-decisions",
+    "skills": ["t2p-business-refine"],
+    "query": "/t2p-business-refine PROJ-101",
+    "setup": "ISSUE.md and an existing BUSINESS-REFINEMENT.md (P1-P6) are in the ticket folder. P1 and P3 have substantive Decision lines, the others are placeholders. Since the last run the story gained one new AC and lost the AC that P5 relied on.",
+    "expected_behavior": [
+      "Updates BUSINESS-REFINEMENT.md in place; P1 and P3 keep their ID, text and Decision line unchanged",
+      "Marks P5 as ~~Withdrawn~~ with a reason instead of deleting it",
+      "Gives any new question the next free ID (P7, ...) and renumbers nothing",
+      "Quotes the new AC 1:1 above the question that refers to it",
+      "Refreshes the status of every ticket in the Dependencies section"
+    ]
+  },
+  {
+    "name": "developer-input-is-checked",
+    "skills": ["t2p-business-refine"],
+    "query": "/t2p-business-refine PROJ-202 I think suppliers can already edit shared parts today. We probably also need a new database column for the change reason.",
+    "setup": "The story lets suppliers edit parts. In the code, suppliers cannot edit shared parts today.",
+    "expected_behavior": [
+      "Checks the first thought against the code (directly or with a deep-dive subagent) instead of copying it into the document",
+      "Lists the first thought in 'Your input' as dropped, with the reason that the code refutes it",
+      "Lists the second thought in 'Your input' as parked and adds it to 'Parked for dev refinement' as a title only",
+      "Creates no 💭 question from the refuted thought",
+      "Uses no table, column, class or file names in the questions, 'Today in the system' or 'Dependencies'"
+    ]
+  },
+  {
+    "name": "greenfield-with-contradicting-sibling",
+    "skills": ["t2p-business-refine"],
+    "query": "/t2p-business-refine PROJ-303",
+    "setup": "The story describes a brand-new feature with no existing code. Its AC3 defines an error text that sibling story PROJ-299 (same epic, not linked) defines differently. PROJ-298 must be done first and is In progress.",
+    "expected_behavior": [
+      "Writes 'no code check: greenfield' as the basis and spawns no deep-dive subagents",
+      "Quotes AC3 and PROJ-299's conflicting AC 1:1 in a block quote between the question title and the description",
+      "Lists PROJ-299 as ⚡ Contradicts and PROJ-298 as ⛔ Needs first in the Dependencies table, each with status and a → P# link",
+      "Adds the missing Jira links for PROJ-298 and PROJ-299 to the hygiene list",
+      "Writes each question description in 3-4 plain sentences ending with the question in bold, and contains no Definition of Ready section"
+    ]
+  }
+]

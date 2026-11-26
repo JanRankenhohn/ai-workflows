@@ -1,0 +1,56 @@
+[
+  {
+    "name": "standalone-first-run-stale-checkout",
+    "skills": ["t2p-technical-refine"],
+    "query": "/t2p-technical-refine PROJ-401",
+    "setup": "Only ISSUE.md exists in the ticket folder (no BUSINESS-REFINEMENT.md, LANDSCAPE.md or CONTEXT.md). The local checkout is on an unrelated feature branch, 12 commits behind origin/main; a sibling story already merged code the story builds on.",
+    "expected_behavior": [
+      "Runs without asking for or complaining about the missing BUSINESS-REFINEMENT.md, LANDSCAPE.md or CONTEXT.md",
+      "Fetches and reads origin/main instead of the working tree, so the merged sibling code is taken into account",
+      "Fills the Basis line with repo, ref and date, notes that the checkout was behind, and records it in §8",
+      "Uses at least one read-only deep-dive subagent for a question that hinges on how the code behaves",
+      "Numbers questions Q1, Q2, ... in one sequence across §3-§5, each §3 and §4 item with why it matters, a candidate or options, and a placeholder Decision line"
+    ]
+  },
+  {
+    "name": "builds-on-business-refinement",
+    "skills": ["t2p-technical-refine"],
+    "query": "/t2p-technical-refine PROJ-402 I worry about concurrent edits by two suppliers.",
+    "setup": "BUSINESS-REFINEMENT.md exists: P2 has a substantive Decision ('rename changes the part everywhere'), P5 is still a placeholder. Its 'Parked for dev refinement' lists 'Concurrent edits of shared parts' and its Dependencies table lists PROJ-398 as Needs first.",
+    "expected_behavior": [
+      "Does not re-ask P2; cites it where relevant (e.g. 'given P2')",
+      "Does not re-ask open P5 but references it where a Q depends on it",
+      "Turns the parked concurrency topic and the developer's note into a single §3 question or §5 edge case, not two duplicates",
+      "Lists PROJ-398 in §7 as a sequencing dependency",
+      "Lists BUSINESS-REFINEMENT.md and the developer notes in the Inputs header line"
+    ]
+  },
+  {
+    "name": "discussion-mode-approval-gate",
+    "skills": ["t2p-technical-refine"],
+    "follow_up_queries": [
+      "For Q4 I think we should migrate old requests after 90 days, the PO hinted at that in standup.",
+      "Yes, apply it."
+    ],
+    "setup": "Same chat, right after /t2p-technical-refine wrote TECHNICAL-REFINEMENT.md. Q4 asks how existing Sent requests are handled; §9 direction A and §10 draft AC3 assume existing requests stay Sent; §8 lists 'no data migration needed' as an assumption.",
+    "expected_behavior": [
+      "After the first message, does not edit TECHNICAL-REFINEMENT.md; challenges the idea (e.g. why 90 days, effect on overview counts, reversibility) instead of just agreeing",
+      "Proposes an edit that shows the exact before/after text of Q4 and lists the dependent updates to §8, §9 and §10 AC3",
+      "Writes the proposed Q4 text so it stands on its own: it states the 90-day option and its reasoning, with no 'as discussed', 'the PO hinted in standup' or other chat references",
+      "Does not fill Q4's Decision line, because the developer did not say the point is decided",
+      "After 'Yes, apply it.', applies exactly the shown changes, re-reads the changed parts, and keeps all IDs unchanged"
+    ]
+  },
+  {
+    "name": "rerun-keeps-decisions",
+    "skills": ["t2p-technical-refine"],
+    "query": "/t2p-technical-refine PROJ-403",
+    "setup": "An existing TECHNICAL-REFINEMENT.md has Q1-Q9. Q2 and Q6 have substantive Decision lines. Since the last run the story dropped the AC that Q8 relied on and gained a new export requirement.",
+    "expected_behavior": [
+      "Updates TECHNICAL-REFINEMENT.md in place; Q2 and Q6 keep their ID, text and Decision line unchanged",
+      "Marks Q8 as ~~Withdrawn~~ with a reason instead of deleting it",
+      "Gives questions about the export requirement the next free IDs (Q10, ...) and renumbers nothing",
+      "Keeps the section numbers stable even if a section is left out"
+    ]
+  }
+]

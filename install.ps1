@@ -15,7 +15,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
-# Each workflow subfolder (e.g. workflows\ticket-to-pr\t2p-plan) and each skills\<name> folder is installed as-is.
+# Each workflow subfolder (e.g. workflows\ticket-to-pr\t2p-spec) and each skills\<name> folder is installed as-is.
 $sources = @(Get-ChildItem (Join-Path $PSScriptRoot 'workflows') -Directory | Get-ChildItem -Directory) +
     @(Get-ChildItem (Join-Path $PSScriptRoot 'skills') -Directory)
 
@@ -40,4 +40,15 @@ foreach ($src in $sources) {
 
 Write-Host ""
 Write-Host "Installed $installed folder(s) into $Dir" -ForegroundColor Green
-Write-Host "Configure the ticket-to-pr workflow in $(Join-Path $Dir 't2p\t2p-config.yaml'), then run /t2p-plan PROJ-123."
+
+# Stages that no longer exist in this repo. Removed so they don't linger in the command picker.
+$retired = @('t2p-plan', 't2p-po-prep', 't2p-refine')
+foreach ($name in $retired) {
+    $old = Join-Path $Dir $name
+    if (Test-Path (Join-Path $old 'SKILL.md')) {
+        Remove-Item $old -Recurse -Force
+        Write-Host "  Removed retired $name"
+    }
+}
+
+Write-Host "Configure the ticket-to-pr workflow in $(Join-Path $Dir 't2p\t2p-config.yaml'), then run /t2p-technical-refine PROJ-123 or /t2p-spec PROJ-123."

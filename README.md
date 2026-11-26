@@ -16,7 +16,7 @@ Each workflow is a self-contained set of skills (one `SKILL.md` folder per stage
 
 | Workflow                                       | Stages | Description                                                                                                                                   |
 | ---------------------------------------------- | ------ | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| 🎫 **[ticket-to-pr](workflows/ticket-to-pr/)** | 6      | From Jira ticket to a clean PR — plan, spec, implement, test, review, and ship. One command per stage, full developer control between stages. |
+| 🎫 **[ticket-to-pr](workflows/ticket-to-pr/)** | 10     | From Jira ticket to a clean PR — prepare refinement, refine, specify, implement, test, review, and ship. One command per stage, full developer control between stages. |
 
 ## 🚀 Quick Start
 
@@ -32,7 +32,7 @@ cd ai-workflows
 ./install.sh --dir ~/.claude/skills
 .\install.ps1 -Dir C:\path\to\repo\.agents\skills
 
-# Install standalone agent personas (.agent.md) referenced by workflows, e.g. /t2p-REFINE
+# Install standalone agent personas (.agent.md) referenced by workflows, e.g. /t2p-EXPLORE
 ./install-agents.sh     # macOS / Linux
 .\install-agents.ps1    # Windows
 ```
@@ -57,10 +57,10 @@ Everyone loves Skills. But each AI artifact serves a different purpose:
 
 **Workflows don't replace other artifacts — they compose them.** A workflow stage can load an agent persona, reference your project's instructions, and invoke other skills as part of its steps. The workflow adds what the other artifacts can't provide on their own:
 
-> **Agents are installed separately.** Reusable personas live in [`agents/`](agents/) and install to your VS Code prompts folder via `install-agents.sh` / `install-agents.ps1`. Workflows reference them **by name** through config (e.g. ticket-to-pr's `refinement.persona_agent`), so you can swap in your own persona without touching the workflow.
+> **Agents are installed separately.** Reusable personas live in [`agents/`](agents/) and install to your VS Code prompts folder via `install-agents.sh` / `install-agents.ps1`. Workflows reference them **by name** through config (e.g. ticket-to-pr's `explore.persona_agent`), so you can swap in your own persona without touching the workflow.
 
-- 🔗 **Stage sequencing** — output from one stage becomes input for the next (plan → spec → code → tests → review → PR)
-- 📄 **Persistent artifacts** — specs and plans are saved to disk so context survives across chat sessions
+- 🔗 **Stage sequencing** — output from one stage becomes input for the next (refinement → spec → code → tests → review → PR)
+- 📄 **Persistent artifacts** — refinement notes and specs are saved to disk so context survives across chat sessions
 - ✋ **Review gates** — the developer reviews and approves between every stage
 - ⚙️ **Configuration** — one YAML file adapts the entire pipeline to your stack, MCP servers, and conventions
 
